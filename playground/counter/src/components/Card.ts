@@ -1,4 +1,4 @@
-import { BaseComponent, h, slot, type VNode } from 'transone';
+import { BaseComponent, Div, H3, slot, type VNode } from 'transone';
 
 interface CardProps {
   title: string;
@@ -41,10 +41,16 @@ export class CardComponent extends BaseComponent<CardProps, object> {
   }
 
   protected render(): VNode {
-    return h('div', { className: 'card-host' }, [
-      h('h3', { className: 'card-title' }, [this.props.title]),
-      h('div', { className: 'card-body' }, [slot('default')]),
-    ]);
+    return Div({
+      props: { className: 'card-host' },
+      children: [
+        H3({
+          props: { className: 'card-title' },
+          children: [this.props.title],
+        }),
+        Div({ props: { className: 'card-body' }, children: [slot('default')] }),
+      ],
+    });
   }
 }
 

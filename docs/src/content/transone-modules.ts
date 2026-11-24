@@ -351,8 +351,8 @@ export const transoneRendererPage: DocPage = {
     ),
     apiTable('VNode 相关 API', [
       { name: 'h', type: '(tag, props?, children?) => HTMLNode', description: '通用元素工厂。' },
-      { name: 'Tag', type: '(tag, options?) => HTMLNode', description: '同 h，面向标签变量场景。' },
-      { name: 'Div / Span / P / Section / Main / H1–H6 / Ul / Table …', type: '元素快捷工厂', description: '常见元素即拿即用（Button / Input / Code / Pre 等）。' },
+      { name: 'Tag', type: '(tag, options?) => HTMLNode', description: '通过标签名及选项创建元素。' },
+      { name: 'Div / Span / P / Section / Main / H1–H6 / Ul / Table / View / Text …', type: '(options?: ElementShortcutOptions) => HTMLNode', description: '常用 HTML 元素和小程序 View、Text 的快捷工厂。' },
       { name: 'toChildren', type: '(children?) => Array<VNode | string>', description: '归一化子节点为数组。' },
       { name: 'isHTMLNode / isComponentNode / isSlotProvider', type: '类型守卫', description: 'VNode 类型判断。' },
     ]),
@@ -394,15 +394,20 @@ export const transoneRendererPage: DocPage = {
     heading(2, '示例'),
     codeBlock(
       'ts',
-      `import { Div, H1, h } from 'transone';
+      `import { Button, Div, H1, Span, TemplateEngine, reactive } from 'transone';
 
 // 元素快捷工厂
-Div({ props: { className: 'row' }, children: [H1({ children: ['标题'] })] });
+Div({
+  props: { id: 'app' },
+  children: [H1({ children: ['标题'] })],
+});
 
-// 通用工厂 + 事件监听
-h('button', { props: { className: 'btn' } }, [
-  { tag: 'span', children: ['点击'] },
-]).listeners = { click: () => console.log('clicked') };
+// 事件监听
+Button({
+  props: { className: 'btn' },
+  children: [Span({ children: ['点击'] })],
+  listeners: { click: () => console.log('clicked') },
+});
 
 // 模板引擎：声明式插值
 const engine = new TemplateEngine(reactive({ name: 'TransOne' }));

@@ -1,4 +1,5 @@
 import type * as tsTypes from 'typescript';
+import { ELEMENT_SHORTCUT_TAGS } from '../components/element-factories';
 import type { InstanceFieldPlan } from '../components/instance-fields';
 import { fieldValueNode } from '../components/instance-fields';
 import {
@@ -58,50 +59,7 @@ export interface CompiledTemplate {
 }
 
 /** TSone 元素快捷方式（含 h/Tag），未从 transone 导入的同名调用也按工厂识别。 */
-const ELEMENT_FACTORIES = new Set([
-  'h',
-  'Tag',
-  'Div',
-  'Span',
-  'P',
-  'Button',
-  'Input',
-  'Section',
-  'Main',
-  'Header',
-  'Footer',
-  'Nav',
-  'Article',
-  'Aside',
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
-  'Strong',
-  'Em',
-  'Small',
-  'Pre',
-  'Code',
-  'Blockquote',
-  'Ul',
-  'Ol',
-  'Li',
-  'A',
-  'Img',
-  'Form',
-  'Label',
-  'Textarea',
-  'Select',
-  'Option',
-  'Table',
-  'Thead',
-  'Tbody',
-  'Tr',
-  'Th',
-  'Td',
-]);
+const ELEMENT_FACTORIES = new Set(['h', 'Tag', ...ELEMENT_SHORTCUT_TAGS.keys()]);
 
 const SPECIAL_CALLS = new Set(['createComponent', 'each', 'slot']);
 
@@ -521,7 +479,7 @@ function compileElementCall(
     }
   } else {
     // 元素快捷方式：Div({ props, children, ... })
-    tagExpr = ts.factory.createStringLiteral(kebabCase(name));
+    tagExpr = ts.factory.createStringLiteral(ELEMENT_SHORTCUT_TAGS.get(name)!);
     const options = args[0];
     if (options && ts.isObjectLiteralExpression(options)) {
       propsExpr = objectProperty(ts, options, 'props');

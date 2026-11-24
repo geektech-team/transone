@@ -72,6 +72,45 @@ function flatten(node: NativeNode): NativeNode[] {
     ...(node.kind === 'container' ? node.children.flatMap(flatten) : []),
   ];
 }
+
+it('compiles native element shortcuts with style, text and click actions', async () => {
+  const root = fixture();
+  const entry = join(root, 'src/main.ts');
+  writeFileSync(
+    entry,
+    `import { BaseComponent, Button, Main as Page, Text, createApp } from 'transone';
+    class App extends BaseComponent {
+      initState() { return { count: 0 }; }
+      initStyles() {}
+      increment() { this.state.count += 1; }
+      render() {
+        return Page({
+          props: { style: { padding: 24 } },
+          children: [
+            Text({ children: ['Count: {{count}}'] }),
+            Button({ children: ['+1'], listeners: { click: () => this.increment() } }),
+          ],
+        });
+      }
+    }
+    createApp({ root: App });`
+  );
+
+  const config = await resolveConfig({ root, target: 'app-ios' });
+  const screen = await analyzeNativeScreen(entry, config);
+  expect(screen.root).toMatchObject({
+    kind: 'container',
+    style: { padding: 24 },
+    children: [
+      {
+        kind: 'text',
+        parts: [{ kind: 'literal', value: 'Count: ' }, { kind: 'state' }],
+      },
+      { kind: 'button', action: { kind: 'increment', by: 1 } },
+    ],
+  });
+});
+
 it.each([
   ['app-ios', 'ios', 'root-ios'],
   ['app-android', 'android', 'root-app'],

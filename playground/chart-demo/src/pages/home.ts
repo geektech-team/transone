@@ -3,7 +3,15 @@
  * 八张图表全部使用 TcChart 声明式组件，同一份源码可编译 Web 与小程序。
  */
 
-import { Component, createComponent, each, h, type VNode } from 'transone';
+import {
+  Component,
+  createComponent,
+  Div,
+  each,
+  H1,
+  P,
+  type VNode,
+} from 'transone';
 import {
   TcChart,
   type BarChartOption,
@@ -223,25 +231,39 @@ export class ChartDemoPage extends Component<
   }
 
   protected render(): VNode {
-    return h('div', { className: 'chart-demo' }, [
-      h('h1', { className: 'chart-demo__header' }, ['transone-chart 图表库']),
-      h(
-        'div',
-        { className: 'chart-demo__cards' },
-        each(this.state.charts, (option) =>
-          h('div', { className: 'chart-demo__card' }, [
-            h('div', { className: 'chart-demo__canvas' }, [
-              createComponent({
-                component: TcChart,
-                props: { option: option },
-              }),
-            ]),
-          ])
-        )
-      ),
-      h('p', { className: 'chart-demo__note' }, [
-        '同一份 TypeScript 源码，Web 与小程序（微信 / 阿里 / 字节）Canvas 2D 渲染；未来原生 App 实现 ICanvas2D 契约即可接入。',
-      ]),
-    ]);
+    return Div({
+      props: { className: 'chart-demo' },
+      children: [
+        H1({
+          props: { className: 'chart-demo__header' },
+          children: ['transone-chart 图表库'],
+        }),
+        Div({
+          props: { className: 'chart-demo__cards' },
+          children: each(this.state.charts, (option) =>
+            Div({
+              props: { className: 'chart-demo__card' },
+              children: [
+                Div({
+                  props: { className: 'chart-demo__canvas' },
+                  children: [
+                    createComponent({
+                      component: TcChart,
+                      props: { option: option },
+                    }),
+                  ],
+                }),
+              ],
+            })
+          ),
+        }),
+        P({
+          props: { className: 'chart-demo__note' },
+          children: [
+            '同一份 TypeScript 源码，Web 与小程序（微信 / 阿里 / 字节）Canvas 2D 渲染；未来原生 App 实现 ICanvas2D 契约即可接入。',
+          ],
+        }),
+      ],
+    });
   }
 }

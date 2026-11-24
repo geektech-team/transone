@@ -379,8 +379,9 @@ export const apiOverviewPage: DocPage = {
       { name: 'OneApp', type: 'class', description: 'mount / unmount / use(plugin) / provide / inject / renderHtmlDocument。' },
       { name: 'Component', type: 'abstract class<TProps, TState>', description: 'initState / initStyles / render、生命周期、emit/on、slot、provide/inject。' },
       { name: 'createComponent', type: '(descriptor | class, props?, children?) => VNode', description: '组件 VNode。' },
-      { name: 'h / Tag', type: '(tag, props?, children?, listeners?) => VNode', description: '通用元素 VNode 工厂。' },
-      { name: 'Div / Span / H1–H6 / …', type: 'ElementShortcut', description: '元素快捷工厂。' },
+      { name: 'h', type: '(tag, props?, children?, listeners?) => HTMLNode', description: '通用元素 VNode 工厂。' },
+      { name: 'Tag', type: '(tag, options?) => HTMLNode', description: '通过标签名及选项创建元素。' },
+      { name: 'Div / Span / H1–H6 / View / Text / …', type: 'ElementShortcut', description: '元素快捷工厂。' },
       { name: 'slot / each', type: 'helper', description: '插槽声明与列表渲染。' },
     ]),
     apiTable('响应式', [

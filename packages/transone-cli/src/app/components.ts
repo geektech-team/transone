@@ -6,6 +6,7 @@ import {
   type ComponentIndex,
   type OwnedMember,
 } from '../components';
+import { ELEMENT_SHORTCUT_TAGS } from '../components/element-factories';
 import {
   analyzeInstanceFields,
   type InstanceFieldPlan,
@@ -364,15 +365,20 @@ class NativeComposer {
   private runtimeOnlyProps: ts.Node[] = [];
   constructor(private index: ComponentIndex) {}
   frameworkCall(call: ts.CallExpression, expected: string): boolean {
+    return this.frameworkCallName(call) === expected;
+  }
+  private frameworkCallName(call: ts.CallExpression): string | undefined {
     const symbol = this.index.symbolAt(call.expression);
-    return (
-      symbol?.name === expected &&
-      !!symbol.declarations?.some((d) =>
+    if (
+      symbol?.declarations?.some((d) =>
         /(?:^|\/)transone\/(?:lib|dist)\//.test(
           d.getSourceFile().fileName.replace(/\\/g, '/')
         )
       )
-    );
+    ) {
+      return symbol.name;
+    }
+    return undefined;
   }
   screen(reference: ClassReference, props?: ts.Expression): NativeScreen {
     const bindings = new Map<string, PropBinding>();
@@ -1534,63 +1540,71 @@ class NativeComposer {
     owner: OwnedMember
   ): NativeNode {
     const node = unwrap(expression);
-    let tag: ts.Expression | undefined,
-      props: ts.Expression | undefined,
-      children: ts.Expression | undefined,
-      listeners: ts.Expression | undefined;
-    if (
-      ts.isCallExpression(node) &&
-      this.frameworkCall(node, 'createComponent')
-    ) {
-      const first = node.arguments[0];
+    const call = ts.isCallExpression(node) ? node : undefined;
+    const callName = call && this.frameworkCallName(call);
+    const shortcutTag = callName && ELEMENT_SHORTCUT_TAGS.get(callName);
+    let tag: ts.Expression | string | undefined = shortcutTag;
+    let options: ts.ObjectLiteralExpression | undefined;
+    let props: ts.Expression | undefined;
+    let children: ts.Expression | undefined;
+    let listeners: ts.Expression | undefined;
+    if (call && callName === 'createComponent') {
+      const first = call.arguments[0];
       if (!first) fail(node, 'createComponent 缺少静态组件');
       if (ts.isObjectLiteralExpression(unwrap(first))) {
-        if (node.arguments.length !== 1)
+        if (call.arguments.length !== 1)
           fail(node, 'createComponent options 不支持额外参数/slots');
         return this.componentNode(
           unwrap(first) as ts.ObjectLiteralExpression,
           instance
         );
       }
-      if (node.arguments.length > 2)
+      if (call.arguments.length > 2)
         fail(node, '原生组件不支持 children/slots 或额外参数');
       const reference = this.index.resolve(first, first.getSourceFile());
       if (!reference || !this.index.isComponent(reference))
         fail(node, 'createComponent 必须引用静态组件');
       return this.instance(
         reference,
-        this.props(node.arguments[1], instance),
+        this.props(call.arguments[1], instance),
         instance
       );
-    } else if (ts.isCallExpression(node) && this.frameworkCall(node, 'h')) {
-      if (node.arguments.length > 4) fail(node, 'h 不支持额外参数/slots');
-      [tag, props, children, listeners] = node.arguments;
+    } else if (call && callName === 'h') {
+      if (call.arguments.length > 4) fail(node, 'h 不支持额外参数/slots');
+      [tag, props, children, listeners] = call.arguments;
+    } else if (call && shortcutTag) {
+      if (call.arguments.length > 1) fail(node, `${callName} 不支持额外参数`);
+      if (call.arguments[0])
+        options = object(call.arguments[0], `${callName} options`);
     } else if (ts.isObjectLiteralExpression(node)) {
       if (property(node, 'component'))
         return this.componentNode(node, instance);
-      for (const p of node.properties)
-        if (
-          ts.isSpreadAssignment(p) ||
-          !['tag', 'props', 'children', 'listeners'].includes(name(p.name))
-        )
-          fail(p, '不支持的原生 VNode 属性/slots');
-      tag = property(node, 'tag');
-      props = property(node, 'props');
-      children = property(node, 'children');
-      listeners = property(node, 'listeners');
+      options = node;
     } else if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.expression.kind === ts.SyntaxKind.SuperKeyword &&
-      node.expression.name.text === 'render' &&
-      !node.arguments.length
+      call &&
+      ts.isPropertyAccessExpression(call.expression) &&
+      call.expression.expression.kind === ts.SyntaxKind.SuperKeyword &&
+      call.expression.name.text === 'render' &&
+      !call.arguments.length
     ) {
       const parent = this.parent(owner, 'render');
       return this.node(returnValue(parent), instance, parent);
-    } else return fail(node, '只支持静态 h/createComponent/VNode 表达式');
-    if (!tag) fail(node, 'VNode 缺少 tag');
-    const tagName = this.literal(tag, instance);
-    if (typeof tagName !== 'string') fail(tag, 'VNode tag 必须是字符串');
+    } else return fail(node, '只支持静态元素工厂/createComponent/VNode 表达式');
+    if (options) {
+      const allowedKeys = ['props', 'children', 'listeners'];
+      if (!shortcutTag) allowedKeys.push('tag');
+      for (const p of options.properties)
+        if (ts.isSpreadAssignment(p) || !allowedKeys.includes(name(p.name)))
+          fail(p, '不支持的原生 VNode 属性/slots');
+      tag ??= property(options, 'tag');
+      props = property(options, 'props');
+      children = property(options, 'children');
+      listeners = property(options, 'listeners');
+    }
+    if (tag === undefined) fail(node, 'VNode 缺少 tag');
+    const tagSource = typeof tag === 'string' ? node : tag;
+    const tagName = typeof tag === 'string' ? tag : this.literal(tag, instance);
+    if (typeof tagName !== 'string') fail(tagSource, 'VNode tag 必须是字符串');
     const style = this.style(props, instance);
     let values: readonly ts.Expression[] = [];
     if (children) {
@@ -1608,7 +1622,7 @@ class NativeComposer {
       };
     }
     if (!TEXT.has(tagName) && tagName !== 'button')
-      fail(tag, `不支持的原生节点: ${tagName}`);
+      fail(tagSource, `不支持的原生节点: ${tagName}`);
     const parts = values.flatMap((value) => this.text(value, instance));
     if (tagName === 'button') {
       const button: Extract<NativeNode, { kind: 'button' }> = {

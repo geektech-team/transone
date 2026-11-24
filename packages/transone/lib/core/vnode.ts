@@ -189,6 +189,8 @@ export const Tbody = createElementFactory('tbody');
 export const Tr = createElementFactory('tr');
 export const Th = createElementFactory('th');
 export const Td = createElementFactory('td');
+export const View = createElementFactory('view');
+export const Text = createElementFactory('text');
 
 export interface ComponentDescriptor<P extends VNodeComponentProps> {
   component: ComponentReference<P>;

@@ -213,6 +213,25 @@ describe('mp compile: 页面模板', () => {
     expect(onTap.fn).toContain("__transone_emit(this, 'picked', [1, 'two'])");
   });
 
+  it('将 View 和 Text 快捷工厂编译为小程序原生标签', async () => {
+    const { unit } = await compile(
+      'page',
+      'index',
+      `
+      import { Component, View, Text as MiniText } from 'transone';
+      export class App extends Component {
+        render() {
+          return View({ props: { id: 'app' }, children: [
+            MiniText({ children: ['hello'] }),
+          ] });
+        }
+      }`
+    );
+
+    expect(unit.template).toContain('<view id="app">');
+    expect(unit.template).toMatch(/<text>\s*hello\s*<\/text>/);
+  });
+
   it('把 this.state 赋值改写为 setData 路径', async () => {
     const { unit } = await compile(
       'page',

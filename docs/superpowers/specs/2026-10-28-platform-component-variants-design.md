@@ -45,13 +45,13 @@ BaseComponent 本身为抽象类；业务基类可以提供默认 render，也�
 示意 API：
 
 ```ts
-import { BaseComponent, WebMobile, WebPc, h } from 'transone';
+import { BaseComponent, Div, WebMobile, WebPc } from 'transone';
 
 export class CardComponent extends BaseComponent<CardProps, CardState> {
   protected initState(): CardState { return { count: 0 }; }
   protected initStyles(): void {}
   protected increment(): void { this.state.count += 1; }
-  protected render() { return h('div', {}, [this.props.title]); }
+  protected render() { return Div({ children: [this.props.title] }); }
 }
 
 @WebMobile()

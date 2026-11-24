@@ -1,4 +1,4 @@
-import { Component, type VNode } from 'transone';
+import { Button, Component, H1, Main, Text, type VNode } from 'transone';
 
 /**
  * Native App 演练入口。
@@ -18,8 +18,7 @@ export class CounterApp extends Component<Record<string, never>, { count: number
   }
 
   protected render(): VNode {
-    return {
-      tag: 'main',
+    return Main({
       props: {
         style: {
           padding: 24,
@@ -27,23 +26,27 @@ export class CounterApp extends Component<Record<string, never>, { count: number
         },
       },
       children: [
-        {
-          tag: 'h1',
+        H1({
           props: { style: { fontSize: 28, fontWeight: 700, color: '#0f172a' } },
           children: ['TransOne Native Counter'],
-        },
-        {
-          tag: 'text',
+        }),
+        Text({
           props: { style: { fontSize: 18, margin: 16, color: '#334155' } },
           children: ['当前计数：{{count}}'],
-        },
-        {
-          tag: 'button',
-          props: { style: { padding: 12, borderRadius: 8, backgroundColor: '#2563eb', color: '#ffffff' } },
-          listeners: { click: () => this.increment() },
+        }),
+        Button({
+          props: {
+            style: {
+              padding: 12,
+              borderRadius: 8,
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+            },
+          },
           children: ['+1'],
-        },
+          listeners: { click: () => this.increment() },
+        }),
       ],
-    };
+    });
   }
 }

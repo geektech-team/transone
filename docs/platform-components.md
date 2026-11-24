@@ -5,26 +5,32 @@
 业务状态和方法放在基类，子类保留真实继承关系，只覆盖需要不同的视图或行为。
 
 ```ts
-import { BaseComponent, WebMobile, WebPc, createComponent, h } from 'transone';
+import { BaseComponent, Button, createComponent, P, WebMobile, WebPc } from 'transone';
 
 export class CardComponent extends BaseComponent<{ title: string }, { count: number }> {
   protected initState() { return { count: 0 }; }
   protected initStyles(): void {}
   protected increment(): void { this.state.count += 1; }
-  protected render() { return h('p', {}, [this.props.title]); }
+  protected render() { return P({ children: [this.props.title] }); }
 }
 
 @WebMobile()
 export class CardMobileComponent extends CardComponent {
   protected render() {
-    return h('button', {}, ['Mobile: {{count}}'], { click: () => this.increment() });
+    return Button({
+      children: ['Mobile: {{count}}'],
+      listeners: { click: () => this.increment() },
+    });
   }
 }
 
 @WebPc()
 export class CardPcComponent extends CardComponent {
   protected render() {
-    return h('button', {}, ['PC: {{count}}'], { click: () => this.increment() });
+    return Button({
+      children: ['PC: {{count}}'],
+      listeners: { click: () => this.increment() },
+    });
   }
 }
 
@@ -98,21 +104,23 @@ export default defineConfig({
 具体端需要复用通用实现的方法时，应显式继承通用类；选择过程不自动合并多个类。
 
 ```ts
-import { Web, Miniprogram, App } from 'transone';
+import { App, Main, Miniprogram, P, View, Web } from 'transone';
 
 @Web()
 export class CardWebComponent extends CardComponent {
-  protected render() { return h('p', {}, ['Web: {{count}}']); }
+  protected render() { return P({ children: ['Web: {{count}}'] }); }
 }
 
 @Miniprogram()
 export class CardMiniprogramComponent extends CardComponent {
-  protected render() { return h('view', {}, ['小程序: {{count}}']); }
+  protected render() { return View({ children: ['小程序: {{count}}'] }); }
 }
 
 @App()
 export class CardAppComponent extends CardComponent {
-  protected render() { return h('main', {}, [h('p', {}, ['App: {{count}}'])]); }
+  protected render() {
+    return Main({ children: [P({ children: ['App: {{count}}'] })] });
+  }
 }
 ```
 
@@ -163,7 +171,7 @@ JS/CSS hash 和相对资源路径规则保持原有行为。
 ## 原生 App 边界
 
 App 生成器支持单页内静态嵌套组件，每个组件实例具有独立的 state 与动作。
-示例使用 `h`、`createComponent`、静态 props、简单父 state 绑定和按钮计数；
+示例使用 `Main`、`P`、`Button` 等元素快捷工厂和 `createComponent`，演示静态 props、简单父 state 绑定和按钮计数。
 生成 SwiftUI、Compose 或 ArkUI 工程，不引入 WebView 或 JS 运行时。
 
 原有节点、内联样式和有限状态动作仍是编译边界。不支持动态组件、复杂 slots/emitters、

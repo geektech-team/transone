@@ -136,34 +136,54 @@ export const uiGettingStartedPage: DocPage = {
     ),
     codeBlock(
       'ts',
-      `import { Component, createComponent, h } from 'transone';
+      `import { Component, createComponent, Div } from 'transone';
 import { TuButton, TuInput, TuPopup } from 'transone-ui';
 
-class MyPage extends Component {
+class MyPage extends Component<
+  Record<string, never>,
+  { text: string; popupVisible: boolean }
+> {
   protected initState() {
     return { text: '', popupVisible: false };
   }
 
+  protected initStyles(): void {}
+
+  protected updateText(value: unknown): void {
+    if (typeof value === 'string') this.state.text = value;
+  }
+
+  protected openPopup(): void {
+    this.state.popupVisible = true;
+  }
+
+  protected closePopup(): void {
+    this.state.popupVisible = false;
+  }
+
   protected render() {
-    return h('div', { className: 'page' }, [
-      createComponent({
-        component: TuInput,
-        props: { value: this.state.text, clearable: true },
-        emitters: { input: (v: string) => (this.state.text = v) },
-      }),
-      createComponent({
-        component: TuButton,
-        props: { type: 'primary' },
-        children: ['打开弹层'],
-        emitters: { click: () => (this.state.popupVisible = true) },
-      }),
-      createComponent({
-        component: TuPopup,
-        props: { visible: this.state.popupVisible, position: 'bottom' },
-        children: [h('div', {}, ['弹层内容'])],
-        emitters: { close: () => (this.state.popupVisible = false) },
-      }),
-    ]);
+    return Div({
+      props: { className: 'page' },
+      children: [
+        createComponent({
+          component: TuInput,
+          props: { value: this.state.text, clearable: true },
+          emitters: { input: (value) => this.updateText(value) },
+        }),
+        createComponent({
+          component: TuButton,
+          props: { type: 'primary' },
+          children: ['打开弹层'],
+          emitters: { click: () => this.openPopup() },
+        }),
+        createComponent({
+          component: TuPopup,
+          props: { visible: this.state.popupVisible, position: 'bottom' },
+          children: [Div({ children: ['弹层内容'] })],
+          emitters: { close: () => this.closePopup() },
+        }),
+      ],
+    });
   }
 }`
     ),
@@ -182,9 +202,9 @@ class MyPage extends Component {
       ],
       [
         strong('each() 返回数组'),
-        '：作为 children 直接传入（' +
-          inlineCode('h("div", {}, each(...))') +
-          '），不要再包一层数组字面量（Web 渲染器只铺一层 children）。',
+        '，可直接传给 children，例如 ',
+        inlineCode('Div({ children: each(...) })'),
+        '。Web 渲染器只铺一层 children。',
       ],
       [
         strong('子节点类型'),
@@ -734,10 +754,15 @@ export const uiPopupPage: DocPage = {
     heading(2, '实例'),
     codeBlock(
       'ts',
-      `createComponent({
+      `import { createComponent, Div } from 'transone';
+import { TuPopup } from 'transone-ui';
+
+createComponent({
   component: TuPopup,
   props: { visible: this.state.sheetVisible, position: 'bottom', round: true },
-  children: [h('div', { className: 'sheet-body' }, ['底部面板内容'])],
+  children: [
+    Div({ props: { className: 'sheet-body' }, children: ['底部面板内容'] }),
+  ],
   emitters: { close: () => (this.state.sheetVisible = false) },
 })`
     ),

@@ -1,13 +1,19 @@
-import { Web, h, slot, type VNode } from 'transone';
+import { Div, H3, P, slot, Web, type VNode } from 'transone';
 import { CardComponent } from './Card';
 
 @Web()
 export class CardWebComponent extends CardComponent {
   protected render(): VNode {
-    return h('div', { className: 'card-host' }, [
-      h('h3', { className: 'card-title' }, [this.props.title]),
-      h('p', {}, ['Web Card']),
-      h('div', { className: 'card-body' }, [slot('default')]),
-    ]);
+    return Div({
+      props: { className: 'card-host' },
+      children: [
+        H3({
+          props: { className: 'card-title' },
+          children: [this.props.title],
+        }),
+        P({ children: ['Web Card'] }),
+        Div({ props: { className: 'card-body' }, children: [slot('default')] }),
+      ],
+    });
   }
 }

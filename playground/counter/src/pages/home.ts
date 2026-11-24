@@ -1,4 +1,15 @@
-import { Component, createComponent, each, h, type VNode } from 'transone';
+import {
+  Button,
+  Component,
+  createComponent,
+  each,
+  H1,
+  Li,
+  P,
+  Section,
+  Ul,
+  type VNode,
+} from 'transone';
 import { Card } from '../components/Card';
 
 interface HomeState {
@@ -82,31 +93,43 @@ export class HomePage extends Component<Record<string, never>, HomeState> {
   }
 
   protected render(): VNode {
-    return h('section', { className: 'home-shell' }, [
-      h('h1', { className: 'home-title' }, ['TransOne 跨端演示']),
-      h('p', { className: 'home-count' }, [`当前计数：{{count}}`]),
-      h('button', { className: 'home-button' }, ['+1'], {
-        click: () => this.increment(),
-      }),
-      createComponent({
-        component: Card,
-        props: { title: '同一份源码，多端原生产物' },
-        children: [
-          h('p', {}, [
-            '响应式 / 类组件 / 事件 / 插槽 / 样式管理，全部在编译期静态转换为各端原生产物。',
-          ]),
-        ],
-      }),
-      this.state.showList
-        ? h(
-            'ul',
-            { className: 'home-list' },
-            each(this.state.list, (item) =>
-              h('li', { className: 'home-item' }, [item.name])
-            )
-          )
-        : h('p', {}, ['列表已隐藏']),
-    ]);
+    return Section({
+      props: { className: 'home-shell' },
+      children: [
+        H1({
+          props: { className: 'home-title' },
+          children: ['TransOne 跨端演示'],
+        }),
+        P({
+          props: { className: 'home-count' },
+          children: [`当前计数：{{count}}`],
+        }),
+        Button({
+          props: { className: 'home-button' },
+          children: ['+1'],
+          listeners: { click: () => this.increment() },
+        }),
+        createComponent({
+          component: Card,
+          props: { title: '同一份源码，多端原生产物' },
+          children: [
+            P({
+              children: [
+                '响应式 / 类组件 / 事件 / 插槽 / 样式管理，全部在编译期静态转换为各端原生产物。',
+              ],
+            }),
+          ],
+        }),
+        this.state.showList
+          ? Ul({
+              props: { className: 'home-list' },
+              children: each(this.state.list, (item) =>
+                Li({ props: { className: 'home-item' }, children: [item.name] })
+              ),
+            })
+          : P({ children: ['列表已隐藏'] }),
+      ],
+    });
   }
 
   protected increment(): void {

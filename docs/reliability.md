@@ -121,6 +121,8 @@ counter.mount(document.body);
 纯求值或模块对象校验失败不会进入成功缓存，同一分析上下文中再次求值仍执行完整校验。
 
 ```ts
+import { Button, Component, Main, type VNode } from 'transone';
+
 class Counter extends Component<{ start?: number }, { count: number }> {
   private seed = this.props.start ?? 10;
   private step = this.seed + 2;
@@ -129,9 +131,14 @@ class Counter extends Component<{ start?: number }, { count: number }> {
   protected initStyles() {}
   increment() { this.state.count += this.step; }
   protected render(): VNode {
-    return h('main', {}, [
-      h('button', {}, [this.state.count], { click: () => this.increment() }),
-    ]);
+    return Main({
+      children: [
+        Button({
+          children: ['{{count}}'],
+          listeners: { click: () => this.increment() },
+        }),
+      ],
+    });
   }
 }
 ```
@@ -271,7 +278,7 @@ protected showHint(): void {
 | `@WatchProps(key, { immediate?: boolean }?)` | 同步监听单个顶层 prop，接收新值和旧值 | Web、四方小程序、原生 App |
 
 ```ts
-import { Component, Emit, WatchProps, h } from 'transone';
+import { Button, Component, Emit, WatchProps } from 'transone';
 
 class ValueEditor extends Component<{ value: number }, { draft: number }> {
   protected initState() { return { draft: this.props.value }; }
@@ -290,8 +297,9 @@ class ValueEditor extends Component<{ value: number }, { draft: number }> {
   }
 
   protected render() {
-    return h('button', {}, [String(this.state.draft)], {
-      click: () => this.commit(this.state.draft + 1),
+    return Button({
+      children: ['{{draft}}'],
+      listeners: { click: () => this.commit(this.state.draft + 1) },
     });
   }
 }

@@ -4,8 +4,14 @@ import {
   createComponent,
   Debounce,
   Delay,
+  Div,
   each,
-  h,
+  H1,
+  H2,
+  H3,
+  P,
+  Section,
+  Span,
   type VNode,
 } from 'transone';
 import {
@@ -197,587 +203,793 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
 
   protected render(): VNode {
     const popupPosition = this.state.popupPosition;
-    return h('section', { className: 'demo-shell' }, [
-      h('h1', { className: 'demo-title' }, ['transone-ui 组件演示']),
-      h('p', { className: 'demo-subtitle' }, [
-        '一份 TypeScript 源码，编译为 Web 与多端小程序原生产物',
-      ]),
-
-      // —— Button ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Button']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary' },
-            children: [`计数：${this.state.count}`],
-            emitters: { click: () => this.handleIncrement() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'danger' },
-            children: ['重置'],
-            emitters: { click: () => this.handleReset() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'success', round: true },
-            children: ['圆角成功'],
-            emitters: { click: () => this.handleIncrement() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', plain: true },
-            children: ['朴素主色'],
-            emitters: { click: () => this.handleIncrement() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'warning', size: 'small' },
-            children: ['小号警告'],
-            emitters: { click: () => this.handleIncrement() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: {
-              type: 'primary',
-              loading: this.state.loading,
-              loadingText: '提交中…',
-            },
-            children: ['加载按钮'],
-            emitters: { click: () => this.handleToggleLoading() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'default', disabled: this.state.checked },
-            children: ['禁用（开关联动）'],
-            emitters: { click: () => this.handleIncrement() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          '点击 +1 / 重置 / 切换加载态；计数与下方按钮状态由受控事件驱动',
-        ]),
-      ]),
-
-      // —— Switch ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Switch']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuSwitch,
-            props: { checked: this.state.checked },
-            emitters: { change: (v) => this.handleSwitch(v) },
-          }),
-          createComponent({
-            component: TuSwitch,
-            props: { checked: true, size: 'small' },
-            emitters: { change: (v) => this.handleSwitch(v) },
-          }),
-          createComponent({
-            component: TuSwitch,
-            props: { checked: false, disabled: true },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          `当前：${this.state.checked ? '开' : '关'}（change 事件回传布尔值）`,
-        ]),
-      ]),
-
-      // —— Tag ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Tag']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuTag,
-            props: { type: 'primary', round: true },
-            children: ['主色'],
-          }),
-          createComponent({
-            component: TuTag,
-            props: { type: 'success', plain: true },
-            children: ['朴素成功'],
-          }),
-          createComponent({
-            component: TuTag,
-            props: { type: 'warning' },
-            children: ['警告'],
-          }),
-          createComponent({
-            component: TuTag,
-            props: { type: 'danger', closable: true },
-            children: ['可关闭'],
-          }),
-        ]),
-        h(
-          'div',
-          { className: 'demo-row' },
-          each(
-            this.state.tags,
-            (tag) =>
-              createComponent({
-                component: TuTag,
-                props: { type: 'info', closable: true, name: tag.id },
-                children: [tag.label],
-                emitters: { close: (name) => this.handleRemoveTag(name) },
-              }),
-            (tag) => tag.id
-          )
-        ),
-        h('p', { className: 'demo-note' }, [
-          '列表标签可点 × 移除（close 事件回传 name 标识）',
-        ]),
-      ]),
-
-      // —— Progress ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Progress']),
-        createComponent({
-          component: TuProgress,
-          props: { percent: this.state.progress },
+    return Section({
+      props: { className: 'demo-shell' },
+      children: [
+        H1({
+          props: { className: 'demo-title' },
+          children: ['transone-ui 组件演示'],
         }),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuProgress,
-            props: {
-              percent: this.state.progress,
-              textInside: true,
-              strokeWidth: 16,
-            },
-          }),
-        ]),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['-10'],
-            emitters: { click: () => this.handleDecrease() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['+10'],
-            emitters: { click: () => this.handleIncrease() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          '宽度变化带 0.3s 过渡，越界自动收敛',
-        ]),
-      ]),
-
-      // —— Input ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Input']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuInput,
-            props: {
-              value: this.state.text,
-              placeholder: '请输入内容',
-              clearable: true,
-            },
-            emitters: { input: this.handleInput },
-          }),
-        ]),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuInput,
-            props: {
-              value: '',
-              placeholder: '密码输入',
-              type: 'password',
-              size: 'small',
-            },
-            emitters: { input: this.handleInput },
-          }),
-          createComponent({
-            component: TuInput,
-            props: { value: '', placeholder: '只读', readonly: true },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          `已输入：${this.state.text || '(空)'}`,
-        ]),
-      ]),
-
-      // —— Popup ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Popup']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['底部弹出'],
-            emitters: { click: () => this.handleOpenBottom() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['顶部弹出'],
-            emitters: { click: () => this.handleOpenTop() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['左侧弹出'],
-            emitters: { click: () => this.handleOpenLeft() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['右侧弹出'],
-            emitters: { click: () => this.handleOpenRight() },
-          }),
-        ]),
-      ]),
-
-      // —— Toast ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Toast']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['顶部提示'],
-            emitters: { click: () => this.handleToastTop() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['居中提示'],
-            emitters: { click: () => this.handleToastCenter() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['底部提示'],
-            emitters: { click: () => this.handleToastBottom() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          `位置：${this.state.toastPosition}；2 秒后由父级定时自动关闭（可点按手动关闭）`,
-        ]),
-      ]),
-      createComponent({
-        component: TuToast,
-        props: {
-          visible: this.state.toastVisible,
-          content: '操作成功',
-          position: this.state.toastPosition,
-          closable: true,
-        },
-        emitters: { close: () => this.handleToastClose() },
-      }),
-
-      // —— Modal ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Modal']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['基础确认框'],
-            emitters: { click: () => this.handleOpenModal() },
-          }),
-          createComponent({
-            component: TuButton,
-            props: { type: 'danger', size: 'small' },
-            children: ['异步确认（loading）'],
-            emitters: { click: () => this.handleOpenModal() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          '确认 / 取消 / 遮罩关闭分别触发 confirm / cancel / close',
-        ]),
-      ]),
-      createComponent({
-        component: TuModal,
-        props: {
-          visible: this.state.modalVisible,
-          title: '确认删除',
-          content: '删除后不可恢复，确定继续吗？',
-          confirmLoading: this.state.modalConfirmLoading,
-        },
-        emitters: {
-          confirm: () => this.handleModalConfirm(),
-          cancel: () => this.handleModalClose(),
-          close: () => this.handleModalClose(),
-        },
-      }),
-
-      // —— ActionSheet ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['ActionSheet']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuButton,
-            props: { type: 'primary', size: 'small' },
-            children: ['打开动作面板'],
-            emitters: { click: () => this.handleOpenSheet() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          `选择结果：${this.state.sheetSelected || '(未选择)'}；删除项为禁用态`,
-        ]),
-      ]),
-      createComponent({
-        component: TuActionSheet,
-        props: {
-          visible: this.state.sheetVisible,
-          actions: this.state.sheetActions,
-          description: '选择图片来源',
-        },
-        emitters: {
-          select: (index) => this.handleSheetSelect(index),
-          cancel: () => this.handleSheetClose(),
-        },
-      }),
-
-      // —— Checkbox / Radio ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Checkbox / Radio']),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuCheckbox,
-            props: { checked: this.state.checkboxGroup[0], label: '选项 A' },
-            emitters: { change: (v) => this.handleCheckboxA(v) },
-          }),
-          createComponent({
-            component: TuCheckbox,
-            props: {
-              checked: this.state.checkboxGroup[1],
-              label: '选项 B（禁用）',
-              disabled: true,
-            },
-            emitters: { change: (v) => this.handleCheckboxB(v) },
-          }),
-        ]),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuRadio,
-            props: { checked: this.state.radioValue === 'a', label: '单选 A' },
-            emitters: { change: () => this.handleRadioA() },
-          }),
-          createComponent({
-            component: TuRadio,
-            props: { checked: this.state.radioValue === 'b', label: '单选 B' },
-            emitters: { change: () => this.handleRadioB() },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [
-          `勾选：${this.state.checkboxGroup[0] ? 'A' : '-'}；单选：${this.state.radioValue}`,
-        ]),
-      ]),
-
-      // —— SearchBar ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['SearchBar']),
-        createComponent({
-          component: TuSearchBar,
-          props: {
-            value: this.state.searchValue,
-            placeholder: '搜索城市指数',
-            clearable: true,
-            showCancel: true,
-            confirmType: 'search',
-          },
-          emitters: {
-            input: (v) => this.handleSearchInput(v),
-            search: () => this.handleSearch(),
-            cancel: () => this.handleSearchCancel(),
-          },
+        P({
+          props: { className: 'demo-subtitle' },
+          children: ['一份 TypeScript 源码，编译为 Web 与多端小程序原生产物'],
         }),
-        h('p', { className: 'demo-note' }, [
-          `${this.state.searchNote || '输入后回车触发搜索（小程序 bindconfirm / Web Enter）'}`,
-        ]),
-      ]),
 
-      // —— Badge / Cell ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Badge / Cell']),
-        h('div', { className: 'demo-row' }, [
-          h('span', { className: 'demo-badge-host' }, [
-            createComponent({
-              component: TuButton,
-              props: { type: 'default', size: 'small' },
-              children: ['消息'],
-              emitters: { click: () => this.handleIncrement() },
-            }),
-            createComponent({
-              component: TuBadge,
-              props: { content: this.state.count, max: 99 },
-            }),
-          ]),
-          createComponent({
-            component: TuBadge,
-            props: { content: 'NEW', color: 'var(--tu-primary, #1677ff)' },
-          }),
-          createComponent({
-            component: TuBadge,
-            props: { content: this.state.count, dot: true },
-          }),
-        ]),
-        h('div', { className: 'demo-row' }, [
-          createComponent({
-            component: TuCell,
-            props: {
-              title: '单元格',
-              value: `${this.state.count}`,
-              isLink: true,
-            },
-            emitters: { click: () => this.handleCellClick() },
-          }),
-          createComponent({
-            component: TuCell,
-            props: {
-              title: '必填项',
-              label: '带说明文字',
-              required: true,
-              isLink: true,
-              arrowDirection: 'down',
-            },
-          }),
-          createComponent({
-            component: TuCell,
-            props: { title: '禁用项', value: '不可点', disabled: true },
-          }),
-        ]),
-        h('p', { className: 'demo-note' }, [this.state.cellNote]),
-      ]),
-
-      // —— Tabs / Navbar ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Tabs']),
-        createComponent({
-          component: TuTabs,
-          props: { items: this.state.tabsItems, active: this.state.tabsActive },
-          emitters: { change: (index) => this.handleTabsChange(index) },
-        }),
-        h('p', { className: 'demo-note' }, [
-          `当前激活：${this.state.tabsActive}（禁用项不可点）`,
-        ]),
-      ]),
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Carousel']),
-        createComponent({
-          component: TuCarousel,
-          props: {
-            active: this.state.carouselActive,
-            count: 3,
-            indicatorIndexes: this.state.carouselIndicatorIndexes,
-            loop: true,
-          },
+        // —— Button ——
+        Div({
+          props: { className: 'demo-section' },
           children: [
-            h(
-              'div',
-              {
-                className: 'tu-carousel__slide',
-                style: {
-                  alignItems: 'center',
-                  backgroundColor: '#1677ff',
-                  color: '#ffffff',
-                  display: 'flex',
-                  height: '140px',
-                  justifyContent: 'center',
-                },
-              },
-              ['第一页']
-            ),
-            h(
-              'div',
-              {
-                className: 'tu-carousel__slide',
-                style: {
-                  alignItems: 'center',
-                  backgroundColor: '#00b578',
-                  color: '#ffffff',
-                  display: 'flex',
-                  height: '140px',
-                  justifyContent: 'center',
-                },
-              },
-              ['第二页']
-            ),
-            h(
-              'div',
-              {
-                className: 'tu-carousel__slide',
-                style: {
-                  alignItems: 'center',
-                  backgroundColor: '#ff8f1f',
-                  color: '#ffffff',
-                  display: 'flex',
-                  height: '140px',
-                  justifyContent: 'center',
-                },
-              },
-              ['第三页']
-            ),
-          ],
-          emitters: { change: (index) => this.handleCarouselChange(index) },
-        }),
-        h('p', { className: 'demo-note' }, [
-          `当前页：${this.state.carouselActive + 1}（支持滑动、点击指示点，首尾循环）`,
-        ]),
-      ]),
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Navbar']),
-        createComponent({
-          component: TuNavbar,
-          props: {
-            title: '页面标题',
-            leftText: '返回',
-            rightText: '更多',
-            showArrow: true,
-          },
-          emitters: {
-            clickLeft: () => this.handleNavbarLeft(),
-            clickRight: () => this.handleNavbarRight(),
-          },
-        }),
-        h('p', { className: 'demo-note' }, [this.state.navbarNote]),
-      ]),
-
-      // —— Empty ——
-      h('div', { className: 'demo-section' }, [
-        h('h2', { className: 'demo-section-title' }, ['Empty']),
-        createComponent({
-          component: TuEmpty,
-          props: { text: '暂无数据', description: '去看看其他页面吧' },
-          children: [
-            createComponent({
-              component: TuButton,
-              props: { type: 'primary', size: 'small' },
-              children: ['去逛逛'],
-              emitters: { click: () => this.handleIncrement() },
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Button'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary' },
+                  children: [`计数：${this.state.count}`],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'danger' },
+                  children: ['重置'],
+                  emitters: { click: () => this.handleReset() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'success', round: true },
+                  children: ['圆角成功'],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', plain: true },
+                  children: ['朴素主色'],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'warning', size: 'small' },
+                  children: ['小号警告'],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: {
+                    type: 'primary',
+                    loading: this.state.loading,
+                    loadingText: '提交中…',
+                  },
+                  children: ['加载按钮'],
+                  emitters: { click: () => this.handleToggleLoading() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'default', disabled: this.state.checked },
+                  children: ['禁用（开关联动）'],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                '点击 +1 / 重置 / 切换加载态；计数与下方按钮状态由受控事件驱动',
+              ],
             }),
           ],
         }),
-        h('p', { className: 'demo-note' }, [
-          '自定义图片可用 image 属性；children 插槽承载操作按钮',
-        ]),
-      ]),
 
-      // —— Popup 实例（受控：visible 由页面状态驱动）——
-      createComponent({
-        component: TuPopup,
-        props: { visible: this.state.popupVisible, position: popupPosition },
-        children: [
-          h('div', { className: 'demo-popup-body' }, [
-            h('h3', { className: 'demo-popup-title' }, ['弹出层']),
-            h('p', { className: 'demo-note' }, [
-              `当前方向：${this.state.popupPosition}`,
-            ]),
-            createComponent({
-              component: TuButton,
-              props: { type: 'primary', block: true },
-              children: ['关闭'],
-              emitters: { click: () => this.handleClosePopup() },
+        // —— Switch ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Switch'],
             }),
-          ]),
-        ],
-        emitters: { close: () => this.handleClosePopup() },
-      }),
-    ]);
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuSwitch,
+                  props: { checked: this.state.checked },
+                  emitters: { change: (v) => this.handleSwitch(v) },
+                }),
+                createComponent({
+                  component: TuSwitch,
+                  props: { checked: true, size: 'small' },
+                  emitters: { change: (v) => this.handleSwitch(v) },
+                }),
+                createComponent({
+                  component: TuSwitch,
+                  props: { checked: false, disabled: true },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `当前：${this.state.checked ? '开' : '关'}（change 事件回传布尔值）`,
+              ],
+            }),
+          ],
+        }),
+
+        // —— Tag ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Tag'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuTag,
+                  props: { type: 'primary', round: true },
+                  children: ['主色'],
+                }),
+                createComponent({
+                  component: TuTag,
+                  props: { type: 'success', plain: true },
+                  children: ['朴素成功'],
+                }),
+                createComponent({
+                  component: TuTag,
+                  props: { type: 'warning' },
+                  children: ['警告'],
+                }),
+                createComponent({
+                  component: TuTag,
+                  props: { type: 'danger', closable: true },
+                  children: ['可关闭'],
+                }),
+              ],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: each(
+                this.state.tags,
+                (tag) =>
+                  createComponent({
+                    component: TuTag,
+                    props: { type: 'info', closable: true, name: tag.id },
+                    children: [tag.label],
+                    emitters: { close: (name) => this.handleRemoveTag(name) },
+                  }),
+                (tag) => tag.id
+              ),
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: ['列表标签可点 × 移除（close 事件回传 name 标识）'],
+            }),
+          ],
+        }),
+
+        // —— Progress ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Progress'],
+            }),
+            createComponent({
+              component: TuProgress,
+              props: { percent: this.state.progress },
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuProgress,
+                  props: {
+                    percent: this.state.progress,
+                    textInside: true,
+                    strokeWidth: 16,
+                  },
+                }),
+              ],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['-10'],
+                  emitters: { click: () => this.handleDecrease() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['+10'],
+                  emitters: { click: () => this.handleIncrease() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: ['宽度变化带 0.3s 过渡，越界自动收敛'],
+            }),
+          ],
+        }),
+
+        // —— Input ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Input'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuInput,
+                  props: {
+                    value: this.state.text,
+                    placeholder: '请输入内容',
+                    clearable: true,
+                  },
+                  emitters: { input: this.handleInput },
+                }),
+              ],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuInput,
+                  props: {
+                    value: '',
+                    placeholder: '密码输入',
+                    type: 'password',
+                    size: 'small',
+                  },
+                  emitters: { input: this.handleInput },
+                }),
+                createComponent({
+                  component: TuInput,
+                  props: { value: '', placeholder: '只读', readonly: true },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [`已输入：${this.state.text || '(空)'}`],
+            }),
+          ],
+        }),
+
+        // —— Popup ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Popup'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['底部弹出'],
+                  emitters: { click: () => this.handleOpenBottom() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['顶部弹出'],
+                  emitters: { click: () => this.handleOpenTop() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['左侧弹出'],
+                  emitters: { click: () => this.handleOpenLeft() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['右侧弹出'],
+                  emitters: { click: () => this.handleOpenRight() },
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // —— Toast ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Toast'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['顶部提示'],
+                  emitters: { click: () => this.handleToastTop() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['居中提示'],
+                  emitters: { click: () => this.handleToastCenter() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['底部提示'],
+                  emitters: { click: () => this.handleToastBottom() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `位置：${this.state.toastPosition}；2 秒后由父级定时自动关闭（可点按手动关闭）`,
+              ],
+            }),
+          ],
+        }),
+        createComponent({
+          component: TuToast,
+          props: {
+            visible: this.state.toastVisible,
+            content: '操作成功',
+            position: this.state.toastPosition,
+            closable: true,
+          },
+          emitters: { close: () => this.handleToastClose() },
+        }),
+
+        // —— Modal ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Modal'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['基础确认框'],
+                  emitters: { click: () => this.handleOpenModal() },
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'danger', size: 'small' },
+                  children: ['异步确认（loading）'],
+                  emitters: { click: () => this.handleOpenModal() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                '确认 / 取消 / 遮罩关闭分别触发 confirm / cancel / close',
+              ],
+            }),
+          ],
+        }),
+        createComponent({
+          component: TuModal,
+          props: {
+            visible: this.state.modalVisible,
+            title: '确认删除',
+            content: '删除后不可恢复，确定继续吗？',
+            confirmLoading: this.state.modalConfirmLoading,
+          },
+          emitters: {
+            confirm: () => this.handleModalConfirm(),
+            cancel: () => this.handleModalClose(),
+            close: () => this.handleModalClose(),
+          },
+        }),
+
+        // —— ActionSheet ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['ActionSheet'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['打开动作面板'],
+                  emitters: { click: () => this.handleOpenSheet() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `选择结果：${this.state.sheetSelected || '(未选择)'}；删除项为禁用态`,
+              ],
+            }),
+          ],
+        }),
+        createComponent({
+          component: TuActionSheet,
+          props: {
+            visible: this.state.sheetVisible,
+            actions: this.state.sheetActions,
+            description: '选择图片来源',
+          },
+          emitters: {
+            select: (index) => this.handleSheetSelect(index),
+            cancel: () => this.handleSheetClose(),
+          },
+        }),
+
+        // —— Checkbox / Radio ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Checkbox / Radio'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuCheckbox,
+                  props: {
+                    checked: this.state.checkboxGroup[0],
+                    label: '选项 A',
+                  },
+                  emitters: { change: (v) => this.handleCheckboxA(v) },
+                }),
+                createComponent({
+                  component: TuCheckbox,
+                  props: {
+                    checked: this.state.checkboxGroup[1],
+                    label: '选项 B（禁用）',
+                    disabled: true,
+                  },
+                  emitters: { change: (v) => this.handleCheckboxB(v) },
+                }),
+              ],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuRadio,
+                  props: {
+                    checked: this.state.radioValue === 'a',
+                    label: '单选 A',
+                  },
+                  emitters: { change: () => this.handleRadioA() },
+                }),
+                createComponent({
+                  component: TuRadio,
+                  props: {
+                    checked: this.state.radioValue === 'b',
+                    label: '单选 B',
+                  },
+                  emitters: { change: () => this.handleRadioB() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `勾选：${this.state.checkboxGroup[0] ? 'A' : '-'}；单选：${this.state.radioValue}`,
+              ],
+            }),
+          ],
+        }),
+
+        // —— SearchBar ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['SearchBar'],
+            }),
+            createComponent({
+              component: TuSearchBar,
+              props: {
+                value: this.state.searchValue,
+                placeholder: '搜索城市指数',
+                clearable: true,
+                showCancel: true,
+                confirmType: 'search',
+              },
+              emitters: {
+                input: (v) => this.handleSearchInput(v),
+                search: () => this.handleSearch(),
+                cancel: () => this.handleSearchCancel(),
+              },
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `${this.state.searchNote || '输入后回车触发搜索（小程序 bindconfirm / Web Enter）'}`,
+              ],
+            }),
+          ],
+        }),
+
+        // —— Badge / Cell ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Badge / Cell'],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                Span({
+                  props: { className: 'demo-badge-host' },
+                  children: [
+                    createComponent({
+                      component: TuButton,
+                      props: { type: 'default', size: 'small' },
+                      children: ['消息'],
+                      emitters: { click: () => this.handleIncrement() },
+                    }),
+                    createComponent({
+                      component: TuBadge,
+                      props: { content: this.state.count, max: 99 },
+                    }),
+                  ],
+                }),
+                createComponent({
+                  component: TuBadge,
+                  props: {
+                    content: 'NEW',
+                    color: 'var(--tu-primary, #1677ff)',
+                  },
+                }),
+                createComponent({
+                  component: TuBadge,
+                  props: { content: this.state.count, dot: true },
+                }),
+              ],
+            }),
+            Div({
+              props: { className: 'demo-row' },
+              children: [
+                createComponent({
+                  component: TuCell,
+                  props: {
+                    title: '单元格',
+                    value: `${this.state.count}`,
+                    isLink: true,
+                  },
+                  emitters: { click: () => this.handleCellClick() },
+                }),
+                createComponent({
+                  component: TuCell,
+                  props: {
+                    title: '必填项',
+                    label: '带说明文字',
+                    required: true,
+                    isLink: true,
+                    arrowDirection: 'down',
+                  },
+                }),
+                createComponent({
+                  component: TuCell,
+                  props: { title: '禁用项', value: '不可点', disabled: true },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [this.state.cellNote],
+            }),
+          ],
+        }),
+
+        // —— Tabs / Navbar ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Tabs'],
+            }),
+            createComponent({
+              component: TuTabs,
+              props: {
+                items: this.state.tabsItems,
+                active: this.state.tabsActive,
+              },
+              emitters: { change: (index) => this.handleTabsChange(index) },
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [`当前激活：${this.state.tabsActive}（禁用项不可点）`],
+            }),
+          ],
+        }),
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Carousel'],
+            }),
+            createComponent({
+              component: TuCarousel,
+              props: {
+                active: this.state.carouselActive,
+                count: 3,
+                indicatorIndexes: this.state.carouselIndicatorIndexes,
+                loop: true,
+              },
+              children: [
+                Div({
+                  props: {
+                    className: 'tu-carousel__slide',
+                    style: {
+                      alignItems: 'center',
+                      backgroundColor: '#1677ff',
+                      color: '#ffffff',
+                      display: 'flex',
+                      height: '140px',
+                      justifyContent: 'center',
+                    },
+                  },
+                  children: ['第一页'],
+                }),
+                Div({
+                  props: {
+                    className: 'tu-carousel__slide',
+                    style: {
+                      alignItems: 'center',
+                      backgroundColor: '#00b578',
+                      color: '#ffffff',
+                      display: 'flex',
+                      height: '140px',
+                      justifyContent: 'center',
+                    },
+                  },
+                  children: ['第二页'],
+                }),
+                Div({
+                  props: {
+                    className: 'tu-carousel__slide',
+                    style: {
+                      alignItems: 'center',
+                      backgroundColor: '#ff8f1f',
+                      color: '#ffffff',
+                      display: 'flex',
+                      height: '140px',
+                      justifyContent: 'center',
+                    },
+                  },
+                  children: ['第三页'],
+                }),
+              ],
+              emitters: { change: (index) => this.handleCarouselChange(index) },
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                `当前页：${this.state.carouselActive + 1}（支持滑动、点击指示点，首尾循环）`,
+              ],
+            }),
+          ],
+        }),
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Navbar'],
+            }),
+            createComponent({
+              component: TuNavbar,
+              props: {
+                title: '页面标题',
+                leftText: '返回',
+                rightText: '更多',
+                showArrow: true,
+              },
+              emitters: {
+                clickLeft: () => this.handleNavbarLeft(),
+                clickRight: () => this.handleNavbarRight(),
+              },
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [this.state.navbarNote],
+            }),
+          ],
+        }),
+
+        // —— Empty ——
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['Empty'],
+            }),
+            createComponent({
+              component: TuEmpty,
+              props: { text: '暂无数据', description: '去看看其他页面吧' },
+              children: [
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', size: 'small' },
+                  children: ['去逛逛'],
+                  emitters: { click: () => this.handleIncrement() },
+                }),
+              ],
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: [
+                '自定义图片可用 image 属性；children 插槽承载操作按钮',
+              ],
+            }),
+          ],
+        }),
+
+        // —— Popup 实例（受控：visible 由页面状态驱动）——
+        createComponent({
+          component: TuPopup,
+          props: { visible: this.state.popupVisible, position: popupPosition },
+          children: [
+            Div({
+              props: { className: 'demo-popup-body' },
+              children: [
+                H3({
+                  props: { className: 'demo-popup-title' },
+                  children: ['弹出层'],
+                }),
+                P({
+                  props: { className: 'demo-note' },
+                  children: [`当前方向：${this.state.popupPosition}`],
+                }),
+                createComponent({
+                  component: TuButton,
+                  props: { type: 'primary', block: true },
+                  children: ['关闭'],
+                  emitters: { click: () => this.handleClosePopup() },
+                }),
+              ],
+            }),
+          ],
+          emitters: { close: () => this.handleClosePopup() },
+        }),
+      ],
+    });
   }
 
   protected handleIncrement(): void {

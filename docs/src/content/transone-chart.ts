@@ -1175,6 +1175,9 @@ export const chartCrossPlatformPage: DocPage = {
     codeBlock(
       'typescript',
       `// playground/chart-demo/src/pages/home.ts 的推荐写法
+import { Component, createComponent, Div, each, type VNode } from 'transone';
+import { TcChart, type ChartOption } from 'transone-chart';
+
 interface ChartDemoState { charts: ChartOption[] }
 
 class ChartDemoPage extends Component<Record<string, never>, ChartDemoState> {
@@ -1189,14 +1192,19 @@ class ChartDemoPage extends Component<Record<string, never>, ChartDemoState> {
       ],
     };
   }
+
+  protected initStyles(): void {}
+
   protected render(): VNode {
-    return h('div', { className: 'chart-demo' }, [
-      each(this.state.charts, (option) =>
-        h('div', { className: 'chart-demo__card' }, [
-          createComponent({ component: TcChart, props: { option } }),
-        ])
+    return Div({
+      props: { className: 'chart-demo' },
+      children: each(this.state.charts, (option) =>
+        Div({
+          props: { className: 'chart-demo__card' },
+          children: [createComponent({ component: TcChart, props: { option: option } })],
+        })
       ),
-    ]);
+    });
   }
 }`
     ),

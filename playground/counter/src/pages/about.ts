@@ -1,4 +1,4 @@
-import { Component, createApp, h, type VNode } from 'transone';
+import { Component, createApp, H1, P, Section, type VNode } from 'transone';
 
 /** 关于页：独立页面入口（Web 多页面 / 小程序多页面共用）。 */
 export class AboutPage extends Component<Record<string, never>, object> {
@@ -38,15 +38,27 @@ export class AboutPage extends Component<Record<string, never>, object> {
   }
 
   protected render(): VNode {
-    return h('section', { className: 'about-shell' }, [
-      h('h1', { className: 'about-title' }, ['关于 TransOne']),
-      h('p', { className: 'about-text' }, [
-        '一份 TypeScript 源码，编译期静态转换为 Web 与多端小程序原生产物，产物不携带框架运行时。',
-      ]),
-      h('p', { className: 'about-text' }, [
-        '路线图：Web（M1）→ 微信小程序（M2）→ 阿里 / 字节小程序（M3）→ 原生 App（远期）。',
-      ]),
-    ]);
+    return Section({
+      props: { className: 'about-shell' },
+      children: [
+        H1({
+          props: { className: 'about-title' },
+          children: ['关于 TransOne'],
+        }),
+        P({
+          props: { className: 'about-text' },
+          children: [
+            '一份 TypeScript 源码，编译期静态转换为 Web 与多端小程序原生产物，产物不携带框架运行时。',
+          ],
+        }),
+        P({
+          props: { className: 'about-text' },
+          children: [
+            '路线图：Web（M1）→ 微信小程序（M2）→ 阿里 / 字节小程序（M3）→ 原生 App（远期）。',
+          ],
+        }),
+      ],
+    });
   }
 }
 
