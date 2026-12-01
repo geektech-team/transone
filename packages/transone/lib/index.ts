@@ -22,7 +22,7 @@ export function createApp<
 }
 
 // 导出框架名称和版本
-export const version = '0.14.0';
+export const version = '0.14.2';
 export const name = 'transone';
 
 export * from './platform';

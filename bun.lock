@@ -23,7 +23,7 @@
     },
     "packages/transone": {
       "name": "transone",
-      "version": "0.14.0",
+      "version": "0.14.2",
     },
     "packages/transone-chart": {
       "name": "transone-chart",

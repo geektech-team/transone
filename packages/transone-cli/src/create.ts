@@ -15,7 +15,7 @@ export interface CreateProjectResult {
 }
 
 /** Framework version required by the generated component-family example. */
-export const TRANSONE_FRAMEWORK_VERSION = '0.14.0';
+export const TRANSONE_FRAMEWORK_VERSION = '0.14.2';
 /** CLI version required by generated platform scripts. */
 export const TRANSONE_CLI_VERSION = '0.15.0';
 
