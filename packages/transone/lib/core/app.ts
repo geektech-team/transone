@@ -82,7 +82,7 @@ export class OneApp<
   constructor(private options: AppOptions<TState, TConfig, TRootProps> = {}) {
     this.appContext = {
       app: this as unknown as OneApp,
-      version: '0.14.2',
+      version: '0.14.4',
       config: options.config || ({} as TConfig),
     };
   }

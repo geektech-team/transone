@@ -23,11 +23,11 @@
     },
     "packages/transone": {
       "name": "transone",
-      "version": "0.14.2",
+      "version": "0.14.4",
     },
     "packages/transone-chart": {
       "name": "transone-chart",
-      "version": "0.4.0",
+      "version": "0.4.2",
       "devDependencies": {
         "transone": "workspace:*",
       },
@@ -37,7 +37,7 @@
     },
     "packages/transone-cli": {
       "name": "transone-cli",
-      "version": "0.15.0",
+      "version": "0.15.2",
       "bin": {
         "transone": "bin/transone.ts",
       },
