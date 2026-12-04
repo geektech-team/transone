@@ -271,8 +271,14 @@ async function createServerInstance(
   // 动态加载：project.ts 依赖 'transone/dom'（框架 dist 的 DOM 渲染
   // 模块），仅在需要预渲染页面 HTML 时加载，避免 dev/build 其他路径被拖累。
   const { renderProjectHtml } = await import('./project');
+  const componentsByEntry = new Map<string, WebComponentContext>();
   for (const [route, entry] of Object.entries(config.pages)) {
-    await renderProjectHtml(config, {}, entry, route);
+    let components = componentsByEntry.get(entry);
+    if (!components) {
+      components = createWebComponentContext(config, entry);
+      componentsByEntry.set(entry, components);
+    }
+    await renderProjectHtml(config, {}, entry, route, components);
   }
   const developmentOutDir = resolve(config.root, 'dist', 'dev', 'h5');
   await assertSafeSubdirectory(

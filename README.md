@@ -149,14 +149,16 @@ Errors are normalized to `RequestError` (`code` / `config` / `response` / `cause
 
 ## Repository structure
 
-This is a Bun workspace monorepo with three published packages:
+This is a Bun workspace monorepo with four packages.
 
 ```text
-packages/transone/       core framework transone
-packages/transone-cli/   multi-target compiler transone-cli (Target abstraction + CLI)
-packages/transone-ui/    cross-platform UI library transone-ui (17 controlled components)
-playground/counter/      multi-target playground project (M1: Web runnable)
-playground/ui-demo/      UI component demo project (all components + controlled interactions)
+packages/transone/        core framework transone
+packages/transone-cli/    multi-target compiler transone-cli (Target abstraction + CLI)
+packages/transone-ui/     cross-platform UI library transone-ui (17 controlled components)
+packages/transone-chart/  cross-platform chart library transone-chart (Canvas 2D)
+playground/counter/       multi-target playground project (M1: Web runnable)
+playground/ui-demo/       UI component demo project (all components + controlled interactions)
+playground/chart-demo/    cross-platform chart demo project
 ```
 
 ## Development commands
@@ -199,24 +201,29 @@ bash scripts/clean-debug-sockets.sh --apply   # execute
 
 ## Documentation
 
-Online docs are deployed on GitHub Pages, split into four sections whose paths map 1:1 to packages:
+GitHub Pages hosts the documentation for all four packages and the project.
 
-- transone core framework: <https://geektech-team.github.io/transone/> (quick start / core concepts / six modules / API)
-- transone-cli compiler: <https://geektech-team.github.io/transone/cli/> (commands / config / targets / build / API)
-- transone-ui component library: <https://geektech-team.github.io/transone/ui/> (quick start / theming / 17 components)
-- Project: <https://geektech-team.github.io/transone/project/> (positioning & design / target matrix / roadmap)
+- transone core framework (quick start / core concepts / modules / API). <https://geektech-team.github.io/transone/>
+- transone-cli compiler (commands / config / targets / build / API). <https://geektech-team.github.io/transone/cli/>
+- transone-ui component library (quick start / theming / component reference). <https://geektech-team.github.io/transone/ui/>
+- transone-chart chart library (quick start / chart API / cross-platform integration). <https://geektech-team.github.io/transone/chart/>
+- Project (positioning & design / target matrix / roadmap). <https://geektech-team.github.io/transone/project/>
 
-The sidebar is a parent–child menu: parent = package / project, child = the package's modules, features or component pages.
+Each section's sidebar lists its modules, features, or component pages.
 
-Developing the docs locally:
+Build the workspace packages after installing dependencies to develop the docs locally.
 
 ```bash
+bun run build
+bun run --cwd packages/transone-ui build
+bun run --cwd packages/transone-chart build
+
 bun run docs:dev        # docs dev server (port 52313)
 bun run docs:build      # build the docs site (docs/dist)
 bun run docs:preview    # preview the docs site locally
 ```
 
-The docs site is built by transone itself (`transone build`, SSR + static output); the source lives in [docs/](./docs). CI deployment is in [.github/workflows/docs-pages.yml](./.github/workflows/docs-pages.yml): a single `transone build --base=/transone/` builds the whole site (including the cli / ui / project sections).
+CI builds the workspace packages, then runs `bun run docs:build -- --base=/transone/` to generate the static site for GitHub Pages. [Documentation source](./docs) · [Deployment workflow](./.github/workflows/docs-pages.yml)
 
 ## Pre-publish checklist
 

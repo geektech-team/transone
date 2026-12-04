@@ -26,8 +26,7 @@ export class DocsNav extends Component<{ currentPath: string }, object> {
   protected render(): VNode {
     const currentPage = findPage(this.props.currentPath);
     const section = currentPage?.section;
-    if (!section || section === 'home') {
-      // 主页无侧边栏（由 DocsPage 用 doc-home 全宽布局承载）
+    if (!section) {
       return { tag: 'nav', props: { className: 'doc-sidebar' }, children: [] };
     }
 

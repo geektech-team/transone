@@ -117,13 +117,9 @@ export type DocBlock =
 /**
  * 文档分区（侧边栏父菜单）：transone / transone-cli / transone-ui /
  * transone-chart / 项目。
- * 每个子包分区有一个父级落地页（transone → /transone/，cli → /cli/，
- * ui → /ui/，transone-chart → /transone-chart/，project → /project/），
- * 其余页面作为该分区父菜单下的子菜单。主页（/）为独立分区 home，
- * 只展示各子包入口，不参与侧边栏与顶栏分区导航。
+ * 每个分区有一个落地页，核心框架的落地页也是文档首页（/）。
  */
 export type DocSection =
-  | 'home'
   | 'transone'
   | 'cli'
   | 'ui'

@@ -4,6 +4,8 @@ TransOne 生态的跨端图表库：**一份 TypeScript 源码，基于 Canvas 2
 
 内置七种常用图表：**折线图 / 柱状图 / 饼图（环形）/ 雷达图 / 漏斗图 / 仪表盘 / 散点图（气泡）**。
 
+[在线文档](https://geektech-team.github.io/transone/chart/)
+
 - 零运行时依赖（`transone` 仅组件集成为 optional peer）
 - OOP + 策略模式：`core（纯引擎）→ charts（图表策略）→ adapters（平台差异）→ factory（分发）→ component（声明式组件）`
 - 跨端唯一解耦边界是 `ICanvas2D` 契约（图表所需的最小 Canvas 2D 子集）

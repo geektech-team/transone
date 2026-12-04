@@ -155,14 +155,16 @@ HTTP 4xx / 5xx 不视为异常（与小程序端 success 语义一致），由�
 
 ## 仓库结构
 
-本仓库为 Bun workspace monorepo，包含三个发布包：
+本仓库为 Bun workspace monorepo，包含四个包。
 
 ```text
-packages/transone/      核心框架 transone
-packages/transone-cli/  多端编译器 transone-cli（Target 抽象 + CLI）
-packages/transone-ui/   跨端 UI 组件库 transone-ui（17 个受控组件）
-playground/counter/     多端演练项目（M1：Web 可运行）
-playground/ui-demo/     UI 组件演示项目（全部组件 + 受控交互）
+packages/transone/        核心框架 transone
+packages/transone-cli/    多端编译器 transone-cli（Target 抽象 + CLI）
+packages/transone-ui/     跨端 UI 组件库 transone-ui（17 个受控组件）
+packages/transone-chart/  跨端图表库 transone-chart（Canvas 2D）
+playground/counter/       多端演练项目（M1：Web 可运行）
+playground/ui-demo/       UI 组件演示项目（全部组件 + 受控交互）
+playground/chart-demo/    跨端图表演示项目
 ```
 
 ## 开发命令
@@ -213,26 +215,29 @@ bash scripts/clean-debug-sockets.sh --apply   # 执行
 
 ## 文档
 
-在线文档部署在 GitHub Pages（按包拆分为四个分区，路径与包一一对应）：
+四个包及项目级文档均部署在 GitHub Pages。
 
-- transone 核心框架：<https://geektech-team.github.io/transone/>（快速开始 / 核心概念 / 六个模块 / API）
-- transone-cli 编译器：<https://geektech-team.github.io/transone/cli/>（命令 / 配置 / 目标端 / 构建 / API）
-- transone-ui 组件库：<https://geektech-team.github.io/transone/ui/>（快速上手 / 主题定制 / 17 个组件）
-- 项目：<https://geektech-team.github.io/transone/project/>（定位与设计 / 目标端矩阵 / 路线图）
+- transone 核心框架（快速开始 / 核心概念 / 模块 / API）。<https://geektech-team.github.io/transone/>
+- transone-cli 编译器（命令 / 配置 / 目标端 / 构建 / API）。<https://geektech-team.github.io/transone/cli/>
+- transone-ui 组件库（快速上手 / 主题定制 / 组件参考）。<https://geektech-team.github.io/transone/ui/>
+- transone-chart 图表库（快速开始 / 图表 API / 跨端集成）。<https://geektech-team.github.io/transone/chart/>
+- 项目（定位与设计 / 目标端矩阵 / 路线图）。<https://geektech-team.github.io/transone/project/>
 
-侧边栏为父子菜单：父菜单 = 包 / 项目，子菜单 = 包的模块、功能或组件页。
+各分区的侧边栏列出对应的模块、功能或组件页。
 
-本地开发文档：
+安装依赖后，先构建工作区包，再启动文档站开发或预览服务。
 
 ```bash
+bun run build
+bun run --cwd packages/transone-ui build
+bun run --cwd packages/transone-chart build
+
 bun run docs:dev        # 文档站开发服务器（端口 52313）
 bun run docs:build      # 构建文档站产物（docs/dist）
 bun run docs:preview    # 本地预览文档站
 ```
 
-文档站由 transone 构建（`transone build`，SSR + 静态产物），
-源码在 [docs/](./docs)。CI 部署见 [.github/workflows/docs-pages.yml](./.github/workflows/docs-pages.yml)：
-`transone build --base=/transone/` 一次性构建全站（含 cli / ui / project 分区）。
+CI 先构建工作区包，再运行 `bun run docs:build -- --base=/transone/`，生成部署到 GitHub Pages 的静态站点。[文档源码](./docs) · [部署工作流](./.github/workflows/docs-pages.yml)
 
 ## 发布前检查
 

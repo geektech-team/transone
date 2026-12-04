@@ -1,5 +1,4 @@
 import type { DocPage, DocSection } from './types';
-import { homePage } from './home';
 import {
   transoneLandingPage,
   gettingStartedPage,
@@ -69,18 +68,14 @@ import {
 /**
  * 全部文档页。
  *
- * 按子包拆分为独立分区，主页（/）只做入口：
- * - 主页（/）：各子包入口卡片，不展示任何子包内容
- * - transone（/transone/）：核心框架 —— 快速开始、核心概念、六个模块、API 概览
+ * - transone（/）：核心框架 —— 快速开始、核心概念、六个模块、API 概览
  * - transone-cli（/cli/）：多端编译器 —— 快速开始、命令、配置、目标端、构建、API
  * - transone-ui（/ui/）：UI 组件库 —— 快速上手、主题定制、17 个组件
- * - transone-chart（/transone-chart/）：图表库 —— 快速开始、架构、七种图表文档、跨端集成
+ * - transone-chart（/chart/）：图表库 —— 快速开始、架构、七种图表文档、跨端集成
  * - 项目（/project/）：定位与设计、目标端矩阵、路线图
  */
 export const docsPages: DocPage[] = [
-  // ---- 主页（/）：子包入口 ----
-  homePage,
-  // ---- transone 核心框架（父菜单 /transone/）----
+  // ---- transone 核心框架（首页）----
   transoneLandingPage,
   gettingStartedPage,
   coreConceptsPage,
@@ -120,7 +115,7 @@ export const docsPages: DocPage[] = [
   uiEmptyPage,
   uiTabsPage,
   uiNavbarPage,
-  // ---- transone-chart 图表库（父菜单 /transone-chart/）----
+  // ---- transone-chart 图表库（父菜单 /chart/）----
   chartLandingPage,
   chartGettingStartedPage,
   chartArchitecturePage,
@@ -140,7 +135,7 @@ export const docsPages: DocPage[] = [
   roadmapPage,
 ];
 
-/** 顶栏 / 侧边栏父菜单顺序（home 只在主页展示，不参与分区导航）。 */
+/** 顶栏分区顺序。 */
 export const SECTION_ORDER: DocSection[] = [
   'transone',
   'cli',
@@ -151,7 +146,6 @@ export const SECTION_ORDER: DocSection[] = [
 
 /** 父菜单标题（即落地页链接文案）。 */
 export const SECTION_TITLES: Record<DocSection, string> = {
-  home: '主页',
   transone: 'transone',
   cli: 'transone-cli',
   ui: 'transone-ui',
@@ -161,11 +155,10 @@ export const SECTION_TITLES: Record<DocSection, string> = {
 
 /** 父菜单落地页路由（不含部署 base）。 */
 export const SECTION_PATHS: Record<DocSection, string> = {
-  home: '/',
-  transone: '/transone',
+  transone: '/',
   cli: '/cli',
   ui: '/ui',
-  chart: '/transone-chart',
+  chart: '/chart',
   project: '/project',
 };
 
@@ -194,3 +187,16 @@ export function pagesOfSection(section: DocSection): DocPage[] {
 
 /** 供 transone.config.ts 生成 pages 映射。 */
 export const docRoutes: string[] = docsPages.map((page) => page.path);
+
+/** 旧地址仍生成静态页，跳转到对应的新文档。 */
+export const docRedirects = new Map<string, string>(
+  docsPages.flatMap(({ section, path }) => {
+    if (section === 'transone') {
+      return [[`/transone${path === '/' ? '' : path}`, path]];
+    }
+    if (section === 'chart') {
+      return [[`/transone-chart${path.slice(SECTION_PATHS.chart.length)}`, path]];
+    }
+    return [];
+  })
+);

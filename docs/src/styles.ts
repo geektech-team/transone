@@ -266,16 +266,6 @@ export const docsStyles: StyleSheet = [
     properties: { fontSize: '1.05rem' },
   },
   {
-    selector: '.doc-home',
-    properties: {
-      flex: 1,
-      minWidth: 0,
-      padding: '8px 0 64px',
-      margin: '0 auto',
-      maxWidth: '1120px',
-    },
-  },
-  {
     selector: '.doc-footer',
     properties: {
       borderTop: `1px solid ${BORDER}`,
@@ -395,15 +385,6 @@ export const docsStyles: StyleSheet = [
       display: 'grid',
       gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
       gap: '16px',
-    },
-  },
-  {
-    // 首页内的链接卡片网格随首页整体左右居中；子包总览等普通页面保持通栏。
-    selector: '.doc-home .doc-link-grid',
-    properties: {
-      maxWidth: '1040px',
-      marginLeft: 'auto',
-      marginRight: 'auto',
     },
   },
   {

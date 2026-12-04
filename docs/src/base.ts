@@ -28,10 +28,7 @@ export function getDocBasePath(): string {
 }
 
 export function withDocBasePath(path: string): string {
-  if (!docBasePath) {
-    return path;
-  }
-  return path === '/' ? `${docBasePath}/` : `${docBasePath}${path}`;
+  return `${docBasePath}${path}${path.endsWith('/') ? '' : '/'}`;
 }
 
 /**

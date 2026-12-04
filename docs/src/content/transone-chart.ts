@@ -219,10 +219,10 @@ class MyPage extends Component<Record<string, never>, { option: ScatterChartOpti
   }
 }`;
 
-// ---- 落地页（父菜单 transone-chart，路径 /transone-chart）----
+// ---- 落地页（父菜单 transone-chart，路径 /chart）----
 
 export const chartLandingPage: DocPage = {
-  path: '/transone-chart',
+  path: '/chart',
   title: 'transone-chart 跨端图表库',
   description:
     'Canvas 2D 跨端图表库：折线 / 柱状 / 饼图 / 雷达 / 漏斗 / 仪表盘 / 散点，Web 与微信 / 阿里 / 字节小程序共用一份源码，原生 App 契约就绪。',
@@ -236,10 +236,10 @@ export const chartLandingPage: DocPage = {
       [
         {
           label: '快速开始',
-          href: '/transone-chart/getting-started',
+          href: '/chart/getting-started',
           primary: true,
         },
-        { label: '图表 API', href: '/transone-chart/charts' },
+        { label: '图表 API', href: '/chart/charts' },
         { label: 'GitHub', href: GITHUB_URL },
       ]
     ),
@@ -280,22 +280,22 @@ export const chartLandingPage: DocPage = {
       {
         title: '快速开始',
         description: '安装、TcChart 组件用法、引擎直用与 Demo 项目。',
-        href: '/transone-chart/getting-started',
+        href: '/chart/getting-started',
       },
       {
         title: '架构',
         description: '分层设计、ICanvas2D 契约、渲染管线与原生 App 扩展指南。',
-        href: '/transone-chart/architecture',
+        href: '/chart/architecture',
       },
       {
         title: '图表总览',
         description: '七种图表组件入口与通用创建方式。',
-        href: '/transone-chart/charts',
+        href: '/chart/charts',
       },
       {
         title: '跨端集成',
         description: '各端支持状态、小程序端静态编译约束与原生接入路径。',
-        href: '/transone-chart/cross-platform',
+        href: '/chart/cross-platform',
       },
     ]),
   ],
@@ -304,7 +304,7 @@ export const chartLandingPage: DocPage = {
 // ---- 快速开始 ----
 
 export const chartGettingStartedPage: DocPage = {
-  path: '/transone-chart/getting-started',
+  path: '/chart/getting-started',
   title: '快速开始',
   description: '安装 transone-chart，用 TcChart 组件或引擎直用渲染第一张图表。',
   section: 'chart',
@@ -408,13 +408,13 @@ bun run build:bytedance   # 字节小程序`
     ),
     heading(2, '下一步'),
     ul([
-      [link('图表总览', '/transone-chart/charts'), '：七种图表组件入口。'],
+      [link('图表总览', '/chart/charts'), '：七种图表组件入口。'],
       [
-        link('架构', '/transone-chart/architecture'),
+        link('架构', '/chart/architecture'),
         '：ICanvas2D 契约与原生 App 扩展指南。',
       ],
       [
-        link('跨端集成', '/transone-chart/cross-platform'),
+        link('跨端集成', '/chart/cross-platform'),
         '：小程序端约束与各端支持状态。',
       ],
     ]),
@@ -424,7 +424,7 @@ bun run build:bytedance   # 字节小程序`
 // ---- 架构 ----
 
 export const chartArchitecturePage: DocPage = {
-  path: '/transone-chart/architecture',
+  path: '/chart/architecture',
   title: '架构',
   description: '分层设计、ICanvas2D 契约、渲染管线与原生 App 扩展指南。',
   section: 'chart',
@@ -550,7 +550,7 @@ chart.render();`
 // ---- 图表总览 + 七个图表组件页 ----
 
 export const chartChartsPage: DocPage = {
-  path: '/transone-chart/charts',
+  path: '/chart/charts',
   title: '图表总览',
   description:
     '折线 / 柱状 / 饼图 / 雷达 / 漏斗 / 仪表盘 / 散点七种图表组件入口与通用创建方式。',
@@ -569,37 +569,37 @@ export const chartChartsPage: DocPage = {
       {
         title: '折线图',
         description: '多系列趋势、smooth 平滑曲线、area 面积填充、数据点标记。',
-        href: '/transone-chart/line',
+        href: '/chart/line',
       },
       {
         title: '柱状图',
         description: '分类堆叠、横向柱状、圆角柱体与自动柱宽。',
-        href: '/transone-chart/bar',
+        href: '/chart/bar',
       },
       {
         title: '饼图',
         description: '环形图、百分比标签、top / right 等方位图例。',
-        href: '/transone-chart/pie',
+        href: '/chart/pie',
       },
       {
         title: '雷达图',
         description: '多系列对比、指标 max 归一化、面积填充与网格分层。',
-        href: '/transone-chart/radar',
+        href: '/chart/radar',
       },
       {
         title: '漏斗图',
         description: '业务阶段转化、顺序保留或数值排序、间距与最小宽度。',
-        href: '/transone-chart/funnel',
+        href: '/chart/funnel',
       },
       {
         title: '仪表盘',
         description: '自定义量程、进度弧、指针、刻度与原始数值展示。',
-        href: '/transone-chart/gauge',
+        href: '/chart/gauge',
       },
       {
         title: '散点图',
         description: '双数值轴、多系列二维数据与按点大小绘制的气泡。',
-        href: '/transone-chart/scatter',
+        href: '/chart/scatter',
       },
     ]),
     heading(2, '创建图表'),
@@ -648,7 +648,7 @@ export const chartChartsPage: DocPage = {
 };
 
 export const chartLinePage: DocPage = {
-  path: '/transone-chart/line',
+  path: '/chart/line',
   title: '折线图',
   description: '折线图组件：多系列趋势、平滑曲线与面积填充。',
   section: 'chart',
@@ -707,7 +707,7 @@ export const chartLinePage: DocPage = {
 };
 
 export const chartBarPage: DocPage = {
-  path: '/transone-chart/bar',
+  path: '/chart/bar',
   title: '柱状图',
   description: '柱状图组件：分类堆叠、横向柱状与圆角柱体。',
   section: 'chart',
@@ -749,7 +749,7 @@ export const chartBarPage: DocPage = {
 };
 
 export const chartPiePage: DocPage = {
-  path: '/transone-chart/pie',
+  path: '/chart/pie',
   title: '饼图',
   description: '饼图 / 环形图组件：百分比标签与方位图例。',
   section: 'chart',
@@ -817,7 +817,7 @@ export const chartPiePage: DocPage = {
 };
 
 export const chartRadarPage: DocPage = {
-  path: '/transone-chart/radar',
+  path: '/chart/radar',
   title: '雷达图',
   description: '雷达图组件：多系列对比与指标归一化。',
   section: 'chart',
@@ -866,7 +866,7 @@ export const chartRadarPage: DocPage = {
 };
 
 export const chartFunnelPage: DocPage = {
-  path: '/transone-chart/funnel',
+  path: '/chart/funnel',
   title: '漏斗图',
   description: '漏斗图组件：阶段转化、数值排序、阶段间距与最小宽度。',
   section: 'chart',
@@ -926,7 +926,7 @@ export const chartFunnelPage: DocPage = {
 };
 
 export const chartGaugePage: DocPage = {
-  path: '/transone-chart/gauge',
+  path: '/chart/gauge',
   title: '仪表盘',
   description: '仪表盘组件：自定义量程、进度弧、指针、刻度标签与数值显示。',
   section: 'chart',
@@ -1030,7 +1030,7 @@ export const chartGaugePage: DocPage = {
 };
 
 export const chartScatterPage: DocPage = {
-  path: '/transone-chart/scatter',
+  path: '/chart/scatter',
   title: '散点图',
   description: '散点图组件：双数值轴、多系列二维数据、点大小与气泡展示。',
   section: 'chart',
@@ -1100,7 +1100,7 @@ export const chartScatterPage: DocPage = {
 // ---- 跨端集成 ----
 
 export const chartCrossPlatformPage: DocPage = {
-  path: '/transone-chart/cross-platform',
+  path: '/chart/cross-platform',
   title: '跨端集成',
   description: '各端支持状态、小程序端静态编译约束与原生 App 接入路径。',
   section: 'chart',
