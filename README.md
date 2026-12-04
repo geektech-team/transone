@@ -27,11 +27,11 @@
 | Alipay mini-program (`mp-alipay`) | Native mini-program project | Static conversion to AXML / ACSS / JS | Implemented (M3) |
 | Douyin mini-program (`mp-bytedance`) | Native mini-program project | Static conversion to TTML / TTSS / JS | Implemented (M3) |
 | Xiaohongshu mini-program (`mp-xiaohongshu`) | Native mini-program project | Static conversion to XHSML / CSS / JS | Implemented |
-| iOS (`app-ios`) | Xcode project | Generates Swift / SwiftUI source | Project generation implemented |
-| Android (`app-android`) | Gradle project | Generates Kotlin / Jetpack Compose source | Project generation implemented |
-| HarmonyOS (`app-harmony`) | Stage model project | Generates ArkTS / ArkUI source | Project generation implemented |
+| iOS (`app-ios`) | Xcode project | Generates Swift / SwiftUI source | Counter built with Xcode 27.2 and ran on the iOS 26.2 simulator. Two taps advanced the count from 0 to 1 to 2 |
+| Android (`app-android`) | Gradle project | Generates Kotlin / Jetpack Compose source | Counter built with Gradle 8.7 and Android SDK 34, then ran on an ARM64 Android API 23 emulator. One tap advanced the count from 0 to 1 |
+| HarmonyOS (`app-harmony`) | Stage model project | Generates ArkTS / ArkUI source | Counter compiled with OpenHarmony API 15 and produced an unsigned HAP. Previewer count changed from 0 to 1. Huawei DevEco build and device or emulator testing remain open |
 
-Native app generation supports single-page applications within a statically compilable TypeScript subset. Use each platform's toolchain to build and validate the generated project. [Native app compilation limits](./docs/platform-components.md#原生-app-边界)
+The native checks used `playground/counter` on 2026-12-04. Native app generation supports a statically compilable subset of TypeScript for single-page applications. Physical-device testing remains open. [Native app compilation limits](./docs/platform-components.md#原生-app-边界)
 
 ## Quick start
 

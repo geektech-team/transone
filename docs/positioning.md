@@ -67,11 +67,11 @@ TransOne 选择第三种，理由：
 | 支付宝小程序（`mp-alipay`） | 原生小程序工程 | 静态转换为 AXML / ACSS / JS | 已实现（M3） |
 | 抖音小程序（`mp-bytedance`） | 原生小程序工程 | 静态转换为 TTML / TTSS / JS | 已实现（M3） |
 | 小红书小程序（`mp-xiaohongshu`） | 原生小程序工程 | 静态转换为 XHSML / CSS / JS | 已实现 |
-| iOS（`app-ios`） | Xcode 工程 | 静态生成 Swift / SwiftUI | 已实现工程生成 |
-| Android（`app-android`） | Gradle 工程 | 静态生成 Kotlin / Jetpack Compose | 已实现工程生成 |
-| 鸿蒙 HarmonyOS（`app-harmony`） | Stage 模型工程 | 静态生成 ArkTS / ArkUI | 已实现工程生成 |
+| iOS（`app-ios`） | Xcode 工程 | 静态生成 Swift / SwiftUI | Counter 通过 Xcode 27.2 编译，在 iOS 26.2 模拟器启动并验证计数 0 → 1 → 2 |
+| Android（`app-android`） | Gradle 工程 | 静态生成 Kotlin / Jetpack Compose | Counter 通过 Gradle 8.7 和 Android SDK 34 编译，在 API 23 ARM64 模拟器启动并验证计数 0 → 1 |
+| 鸿蒙 HarmonyOS（`app-harmony`） | Stage 模型工程 | 静态生成 ArkTS / ArkUI | Counter 通过 OpenHarmony API 15 编译并打包未签名 HAP，Previewer 计数 0 → 1。华为 DevEco 编译及模拟器或真机运行待验证 |
 
-原生 App 生成器支持可静态编译的单页应用。生成的工程需使用各平台工具链构建和验收。[原生 App 编译边界](./platform-components.md#原生-app-边界)
+2026-12-04 使用 `playground/counter` 验证原生端。App 生成器支持可静态编译的单页应用，真机验收待完成。[原生 App 编译边界](./platform-components.md#原生-app-边界)
 
 ## 7. 架构方向
 
