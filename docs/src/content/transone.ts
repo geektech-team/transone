@@ -23,14 +23,14 @@ const GITHUB_URL = 'https://github.com/geektech-team/transone';
 export const transoneLandingPage: DocPage = {
   path: '/',
   title: 'transone 核心框架',
-  description: '跨端前端框架：一份 TypeScript 源码，编译期静态转换为 Web 与多端小程序原生产物，产物不携带框架运行时。',
+  description: '跨端前端框架：一份 TypeScript 源码，构建 Web 站点并生成多端小程序与原生 App 工程。',
   section: 'transone',
   order: -1,
   body: [
     hero(
       '跨端前端框架 · 编译期静态转换',
       '一套 TypeScript 源码，多端原生产物',
-      'transone 通过编译期静态转换（transpile / transform），把同一份 TypeScript 源码输出为 Web 与微信 / 阿里 / 字节小程序原生工程；响应式、类组件、策略化渲染、路由与样式全内置，产物不携带框架运行时。',
+      'transone 把同一份 TypeScript 源码构建为 Web 站点，并通过编译期静态转换生成微信、支付宝、抖音、小红书小程序与 iOS、Android、HarmonyOS 原生 App 工程。',
       [
         { label: '快速开始', href: '/getting-started', primary: true },
         { label: 'CLI 编译器', href: '/cli' },
@@ -68,7 +68,7 @@ export const transoneLandingPage: DocPage = {
       },
       {
         title: '多端 Target 抽象',
-        description: 'web / mp-weixin / mp-alipay / mp-bytedance，远期 app-ios / app-android / app-harmony。',
+        description: '支持 Web、四个小程序平台，以及 iOS、Android 和 HarmonyOS 的单页原生工程生成。',
       },
     ]),
     heading(2, '子文档'),
@@ -239,12 +239,16 @@ export const app = app;`
         ['transone build --target mp-weixin', '微信小程序原生工程（已实现）'],
         ['transone build --target mp-alipay', '阿里小程序原生工程（已实现）'],
         ['transone build --target mp-bytedance', '字节小程序原生工程（已实现）'],
+        ['transone build --target mp-xiaohongshu', '小红书小程序原生工程'],
+        ['transone build --target app-ios', 'SwiftUI / Xcode 工程'],
+        ['transone build --target app-android', 'Jetpack Compose / Gradle 工程'],
+        ['transone build --target app-harmony', 'ArkTS / ArkUI 工程'],
       ]
     ),
     callout(
       'info',
       [
-        '未实现的目标端会在编译期快速报错，并给出对应路线图阶段，而不是静默产出残缺产物。',
+        '原生 App 生成器支持可静态编译的单页应用。生成的工程需使用各平台工具链构建和验收。',
       ],
       '快速失败'
     ),

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-> A cross-platform front-end framework: **one TypeScript source**, statically converted at compile time into Web and multi-platform mini-program output, with native App targets on the roadmap.
+> A cross-platform front-end framework that builds Web sites and generates native mini-program and app projects from **one TypeScript source**.
 > A member of the One family, same-origin with TSone.
 
 ## Features
@@ -16,22 +16,22 @@
 - Strategy-based rendering layer: text, element, component and slot dispatched by VNode type
 - Built-in router: `createRouter`, `RouterView`, `RouterLink`
 - Cross-platform request: the `request` module unifies Web / WeChat / Alipay / ByteDance request APIs with interceptor support
-- Target abstraction: `web` / `mp-weixin` / `mp-alipay` / `mp-bytedance`, with `app-ios` / `app-android` / `app-harmony` planned
+- Build targets for Web, four mini-program platforms, and native iOS, Android, and HarmonyOS
 
 ## Target support matrix
 
 | Target | Output | Generation mechanism | Status |
 | --- | --- | --- | --- |
-| Web (H5) | Static site / SPA | Reuses TSone strategy-based rendering | Implemented (M1) |
-| WeChat mini-program | Native mini-program project | Compile-time static conversion | Implemented (M2) |
-| Alipay mini-program (Alipay / Taobao) | Native mini-program project | Compile-time static conversion | Implemented (M3) |
-| ByteDance mini-program (Douyin) | Native mini-program project | Compile-time static conversion | Implemented (M3) |
-| iOS | Native app | TBD | Future |
-| Android | Native app | TBD | Future |
-| HarmonyOS | Native app (ArkUI) | TBD | Future |
+| Web (`web` / `web-mobile` / `web-pc`) | Static site / SPA | Web build and server-side rendering (SSR) | Implemented (M1) |
+| WeChat mini-program (`mp-weixin`) | Native mini-program project | Static conversion to WXML / WXSS / JS | Implemented (M2) |
+| Alipay mini-program (`mp-alipay`) | Native mini-program project | Static conversion to AXML / ACSS / JS | Implemented (M3) |
+| Douyin mini-program (`mp-bytedance`) | Native mini-program project | Static conversion to TTML / TTSS / JS | Implemented (M3) |
+| Xiaohongshu mini-program (`mp-xiaohongshu`) | Native mini-program project | Static conversion to XHSML / CSS / JS | Implemented |
+| iOS (`app-ios`) | Xcode project | Generates Swift / SwiftUI source | Project generation implemented |
+| Android (`app-android`) | Gradle project | Generates Kotlin / Jetpack Compose source | Project generation implemented |
+| HarmonyOS (`app-harmony`) | Stage model project | Generates ArkTS / ArkUI source | Project generation implemented |
 
-> These are planning targets; actual progress follows the roadmap — see the [positioning & design doc](./docs/positioning.md).
-> M1–M3 are landed: `--target web` emits an H5 site, `--target mp-weixin` a WeChat native project, `--target mp-alipay` an Alipay native project (AXML/ACSS), `--target mp-bytedance` a ByteDance native project (TTML/TTSS). The same source is statically converted through the cross-platform dialect layer (MpDialect). See [playground/counter](./playground/counter).
+Native app generation supports single-page applications within a statically compilable TypeScript subset. Use each platform's toolchain to build and validate the generated project. [Native app compilation limits](./docs/platform-components.md#原生-app-边界)
 
 ## Quick start
 
@@ -81,13 +81,15 @@ app.mount();
 Build the same source to different targets:
 
 ```bash
-transone build --target web           # emits an H5 site (M1 implemented)
-transone build --target mp-weixin     # emits a WeChat mini-program project (M2 implemented)
-transone build --target mp-alipay     # emits an Alipay mini-program project (M3 implemented)
-transone build --target mp-bytedance  # emits a ByteDance mini-program project (M3 implemented)
+transone build --target web
+transone build --target mp-weixin
+transone build --target mp-alipay
+transone build --target mp-bytedance
+transone build --target mp-xiaohongshu
+transone build --target app-ios
+transone build --target app-android
+transone build --target app-harmony
 ```
-
-Unimplemented targets fail fast at compile time with an error naming the corresponding roadmap stage.
 
 ## Cross-platform request
 

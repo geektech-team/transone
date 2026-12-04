@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README.md)
 
-> 一份 TypeScript 源码，编译期静态转换为 Web 与多端小程序产物，未来扩展到原生 App 的跨端前端框架。
+> 一份 TypeScript 源码，构建 Web 站点，并通过编译期静态转换生成多端小程序和原生 App 工程。
 > 与 TSone 同源的 One 家族成员。
 
 业务组件可通过 `@Web()` / `@Miniprogram()` / `@App()` 提供通用视图；具体端实现优先，再回退到同族通用视图和业务基类。
@@ -18,22 +18,22 @@
 - 策略化渲染层：文本、元素、组件、插槽按 VNode 类型分发
 - 内置路由：`createRouter`、`RouterView`、`RouterLink`
 - 跨端请求：`request` 模块统一封装 Web / 微信 / 阿里 / 字节的请求 API，支持拦截器
-- 目标端抽象：`web` / `mp-weixin` / `mp-alipay` / `mp-bytedance`，未来扩展 `app-ios` / `app-android` / `app-harmony`
+- 目标端抽象：Web、四个小程序平台，以及 iOS、Android 和 HarmonyOS
 
 ## 目标端支持矩阵
 
 | 目标端 | 产物形态 | 生成机制 | 状态 |
 | --- | --- | --- | --- |
-| Web（H5） | 静态站点 / SPA | 复用 TSone 策略化渲染 | 已实现（M1） |
-| 微信小程序 | 原生小程序工程 | 编译期静态转换 | 已实现（M2） |
-| 阿里小程序（支付宝 / 淘宝） | 原生小程序工程 | 编译期静态转换 | 已实现（M3） |
-| 字节小程序（抖音） | 原生小程序工程 | 编译期静态转换 | 已实现（M3） |
-| iOS | 原生 App | TBD | 远期 |
-| Android | 原生 App | TBD | 远期 |
-| 鸿蒙 | 原生 App（ArkUI） | TBD | 远期 |
+| Web（`web` / `web-mobile` / `web-pc`） | 静态站点 / SPA | Web 构建与服务端渲染（SSR） | 已实现（M1） |
+| 微信小程序（`mp-weixin`） | 原生小程序工程 | 静态转换为 WXML / WXSS / JS | 已实现（M2） |
+| 支付宝小程序（`mp-alipay`） | 原生小程序工程 | 静态转换为 AXML / ACSS / JS | 已实现（M3） |
+| 抖音小程序（`mp-bytedance`） | 原生小程序工程 | 静态转换为 TTML / TTSS / JS | 已实现（M3） |
+| 小红书小程序（`mp-xiaohongshu`） | 原生小程序工程 | 静态转换为 XHSML / CSS / JS | 已实现 |
+| iOS（`app-ios`） | Xcode 工程 | 静态生成 Swift / SwiftUI | 已实现工程生成 |
+| Android（`app-android`） | Gradle 工程 | 静态生成 Kotlin / Jetpack Compose | 已实现工程生成 |
+| 鸿蒙 HarmonyOS（`app-harmony`） | Stage 模型工程 | 静态生成 ArkTS / ArkUI | 已实现工程生成 |
 
-> 以上为规划目标，实际落地进度以路线图为准，详见 [定位与设计文档](./docs/positioning.md)。
-> M1–M3 已落地：`--target web` 产出 H5 站点、`--target mp-weixin` 产出微信原生工程、`--target mp-alipay` 产出阿里原生工程（AXML/ACSS）、`--target mp-bytedance` 产出字节原生工程（TTML/TTSS）。同一份源码经跨端差异层（MpDialect）静态转换。见 [playground/counter](./playground/counter)。
+原生 App 生成器支持可静态编译的单页应用。生成的工程需使用各平台工具链构建和验收。[原生 App 编译边界](./docs/platform-components.md#原生-app-边界)
 
 ## 快速开始
 
@@ -84,13 +84,15 @@ app.mount();
 同一份源码，构建到不同目标端：
 
 ```bash
-transone build --target web           # 产出 H5 站点（M1 已实现）
-transone build --target mp-weixin     # 产出微信小程序原生工程（M2 已实现）
-transone build --target mp-alipay     # 产出阿里小程序原生工程（M3 已实现）
-transone build --target mp-bytedance  # 产出字节小程序原生工程（M3 已实现）
+transone build --target web
+transone build --target mp-weixin
+transone build --target mp-alipay
+transone build --target mp-bytedance
+transone build --target mp-xiaohongshu
+transone build --target app-ios
+transone build --target app-android
+transone build --target app-harmony
 ```
-
-未实现的目标端会在编译期快速报错并给出对应路线图阶段。
 
 ## 跨端请求（request）
 

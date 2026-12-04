@@ -42,7 +42,7 @@ export const projectLandingPage: DocPage = {
       },
       {
         title: '多端 Target 抽象',
-        description: 'web / mp-weixin / mp-alipay / mp-bytedance 已实现，app-* 远期占位。',
+        description: '支持 Web、微信、支付宝、抖音、小红书小程序，以及 iOS、Android 和 HarmonyOS 原生工程生成。',
       },
       {
         title: 'OOP + 策略模式 + SOLID',
@@ -91,7 +91,7 @@ export const positioningPage: DocPage = {
     ),
     heading(2, '一句话定位'),
     paragraph(
-      strong('一套 TypeScript 源码，通过编译期静态转换产出 Web 与多端小程序原生工程，未来扩展原生 App 的跨端前端框架。'),
+      strong('一套 TypeScript 源码，构建 Web 站点，并通过编译期静态转换生成多端小程序与原生 App 工程。'),
       '核心主张：一套源码，多端原生产物，零运行时桥接。',
     ),
     heading(2, '为什么是编译期静态转换'),
@@ -110,10 +110,10 @@ export const positioningPage: DocPage = {
     ]),
     heading(2, '能力边界'),
     paragraph('首期做（M1–M3）：Web 产物、微信 / 阿里 / 字节小程序静态转换、响应式与类组件、目标端抽象（Target）。'),
-    paragraph('首期明确排除：SSR、devtools、HMR、JSX 编译器、运行时跨端桥接、App 端（列为远期并预留 Target 扩展点）、第三方运行时。'),
+    paragraph('当前已增加 Web 静态构建与 SSR、小红书小程序及单页原生 App 工程生成。生成 App 时会检查源码是否符合静态编译约束。'),
     heading(2, '架构方向'),
     paragraph(
-      '每个端一个编译目标（Target），编译器按 Target 分发代码生成：web 直接渲染（与 TSone 一致）；mp-weixin 产出 WXML / WXSS / JS；mp-alipay 与 mp-bytedance 已实现；app-* 为远期占位。编译流水线：入口文档 → 静态分析（可编译性校验）→ VNode 子集抽取 → 各 Target 代码生成 → 原生工程文件输出。',
+      '编译器按 Target 分发。Web 构建生成 HTML 与浏览器脚本，小程序构建生成平台模板、样式与脚本，App 构建生成 SwiftUI、Jetpack Compose 或 ArkUI 工程。',
     ),
     heading(2, '设计约束'),
     ul([
@@ -138,24 +138,24 @@ export const targetsPage: DocPage = {
     table(
       ['目标端', '产物形态', '生成机制', '状态'],
       [
-        ['Web（H5）', '静态站点 / SPA', '复用 TSone 策略化渲染', '已实现（M1）'],
-        ['微信小程序', '原生小程序工程', '编译期静态转换', '已实现（M2）'],
-        ['阿里小程序（支付宝 / 淘宝）', '原生小程序工程', '编译期静态转换', '已实现（M3）'],
-        ['字节小程序（抖音）', '原生小程序工程', '编译期静态转换', '已实现（M3）'],
-        ['iOS', '原生 App', 'TBD', '远期'],
-        ['Android', '原生 App', 'TBD', '远期'],
-        ['鸿蒙', '原生 App（ArkUI）', 'TBD', '远期'],
+        ['Web（web / web-mobile / web-pc）', '静态站点 / SPA', 'Web 构建与服务端渲染（SSR）', '已实现（M1）'],
+        ['微信小程序（mp-weixin）', '原生小程序工程', '静态转换为 WXML / WXSS / JS', '已实现（M2）'],
+        ['支付宝小程序（mp-alipay）', '原生小程序工程', '静态转换为 AXML / ACSS / JS', '已实现（M3）'],
+        ['抖音小程序（mp-bytedance）', '原生小程序工程', '静态转换为 TTML / TTSS / JS', '已实现（M3）'],
+        ['小红书小程序（mp-xiaohongshu）', '原生小程序工程', '静态转换为 XHSML / CSS / JS', '已实现'],
+        ['iOS（app-ios）', 'Xcode 工程', '静态生成 Swift / SwiftUI', '已实现工程生成'],
+        ['Android（app-android）', 'Gradle 工程', '静态生成 Kotlin / Jetpack Compose', '已实现工程生成'],
+        ['鸿蒙 HarmonyOS（app-harmony）', 'Stage 模型工程', '静态生成 ArkTS / ArkUI', '已实现工程生成'],
       ]
     ),
     callout(
-      'warn',
+      'info',
       [
-        '以上为规划目标，实际落地进度以路线图为准。未实现的目标端会在编译期快速报错并给出对应阶段。',
-        '目标端的实现细节见',
+        '原生 App 生成器支持可静态编译的单页应用。生成的工程需使用各平台工具链构建和验收。目标端实现细节见',
         link('CLI · 目标端', '/cli/targets'),
         '。',
       ],
-      '注意'
+      '原生 App 编译范围'
     ),
     heading(2, '本站在各端的产物'),
     paragraph(
@@ -182,13 +182,13 @@ export const roadmapPage: DocPage = {
         ['M1', 'Web 产物：迁移 / 复用 TSone 核心到 transone，建立 monorepo 骨架', 'transone build --target web 产出可运行 H5 站点（已完成）'],
         ['M2', '微信小程序：泛化 TSone build --mp-weixin 为 Target 抽象', 'transone build --target mp-weixin 产出可被微信开发者工具打开的原生工程（已完成）'],
         ['M3', '阿里、字节小程序：新增 mp-alipay / mp-bytedance Target', '两端均产出可构建的原生工程；沉淀跨端差异层（已完成）'],
-        ['M4（远期）', 'App 端探索：iOS / Android / 鸿蒙技术选型', '输出技术选型结论，不阻塞 M1–M3 设计'],
+        ['M4', 'iOS、Android、HarmonyOS 原生 App', '已实现单页原生工程生成。平台工具链与设备验收按目标工程执行'],
       ]
     ),
     heading(2, '开放问题'),
     ol([
-      ['App 端技术路线：自绘渲染引擎 vs 编译到原生 vs 原生容器 + WebView——决定 Target 抽象是否需要原生渲染后端。'],
-      ['小程序模板语法覆盖范围：WXML / AXML / ttml 子集边界，组件与事件映射如何按端定制。'],
+      ['App 端覆盖范围：后续如何扩展静态编译能力、页面支持及各平台工具链验证。'],
+      ['小程序模板语法覆盖范围：维护 WXML、AXML、TTML、XHSML 的子集，以及组件和事件的端差异。'],
       ['与 TSone 的 API 兼容策略：Web 端完全复用 TSone API，小程序端约束为可静态编译的子集并文档化差异。'],
       ['跨端能力映射表的维护机制：建议以表格 + 契约测试固化。'],
     ]),

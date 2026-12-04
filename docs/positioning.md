@@ -1,11 +1,11 @@
 # TransOne 定位与设计文档
 
-> 状态：规划稿 · 2026-09-18
+> 初稿：2026-09-18 · 目标端状态更新于 2026-12-04
 > 本文档定义 TransOne 的品牌定位、能力边界、目标端支持矩阵与架构方向，作为后续开发的权威依据。
 
 ## 1. 一句话定位
 
-**一套 TypeScript 源码，通过编译期静态转换（transpile / transform）产出 Web 与多端小程序原生工程，未来扩展原生 App（iOS / Android / 鸿蒙）的跨端前端框架。**
+**一套 TypeScript 源码，构建 Web 站点，并通过编译期静态转换生成多端小程序与 iOS、Android、HarmonyOS 原生 App 工程。**
 
 核心主张：**一套源码，多端原生产物，零运行时桥接。**
 
@@ -40,7 +40,7 @@ TransOne 选择第三种，理由：
 
 - 需要"一套代码同时交付官网 + 多端小程序"的轻量产品（例如城市数据排名类产品：小程序 + 网站双端）。
 - 对包体、启动性能敏感，希望小程序产物接近原生实现的项目。
-- 希望长期保留跨端能力（未来 App），但现阶段以 Web + 小程序为主战场的团队。
+- 以 Web 与小程序为主，同时需要生成单页原生 App 的团队。
 
 ## 5. 能力边界
 
@@ -56,20 +56,22 @@ TransOne 选择第三种，理由：
 - SSR、devtools、HMR / WebSocket 热更新（对齐 TSone 首版约束）。
 - JSX 编译器、非静态可分析写法。
 - 运行时跨端桥接（不采用 uni-app 式运行时适配层）。
-- App 端（iOS / Android / 鸿蒙）列为远期，不阻塞首期设计；但 Target 抽象需预留扩展点。
 - 不引入 Vue / React 等第三方运行时。
 
 ## 6. 目标端支持矩阵
 
 | 目标端 | 产物形态 | 生成机制 | 状态 |
 | --- | --- | --- | --- |
-| Web（H5） | 静态站点 / SPA | 复用 TSone 策略化渲染 | 已完成（M1） |
-| 微信小程序 | 原生小程序工程 | 编译期静态转换 | 已完成（M2） |
-| 阿里小程序（支付宝 / 淘宝） | 原生小程序工程 | 编译期静态转换 | 已完成（M3） |
-| 字节小程序（抖音） | 原生小程序工程 | 编译期静态转换 | 已完成（M3） |
-| iOS | 原生 App | TBD | 远期 |
-| Android | 原生 App | TBD | 远期 |
-| 鸿蒙 | 原生 App（ArkUI） | TBD | 远期 |
+| Web（`web` / `web-mobile` / `web-pc`） | 静态站点 / SPA | Web 构建与服务端渲染（SSR） | 已实现（M1） |
+| 微信小程序（`mp-weixin`） | 原生小程序工程 | 静态转换为 WXML / WXSS / JS | 已实现（M2） |
+| 支付宝小程序（`mp-alipay`） | 原生小程序工程 | 静态转换为 AXML / ACSS / JS | 已实现（M3） |
+| 抖音小程序（`mp-bytedance`） | 原生小程序工程 | 静态转换为 TTML / TTSS / JS | 已实现（M3） |
+| 小红书小程序（`mp-xiaohongshu`） | 原生小程序工程 | 静态转换为 XHSML / CSS / JS | 已实现 |
+| iOS（`app-ios`） | Xcode 工程 | 静态生成 Swift / SwiftUI | 已实现工程生成 |
+| Android（`app-android`） | Gradle 工程 | 静态生成 Kotlin / Jetpack Compose | 已实现工程生成 |
+| 鸿蒙 HarmonyOS（`app-harmony`） | Stage 模型工程 | 静态生成 ArkTS / ArkUI | 已实现工程生成 |
+
+原生 App 生成器支持可静态编译的单页应用。生成的工程需使用各平台工具链构建和验收。[原生 App 编译边界](./platform-components.md#原生-app-边界)
 
 ## 7. 架构方向
 
@@ -94,11 +96,14 @@ playground/             多端演练项目
 **目标端抽象（Target）**：每个端一个编译目标，编译器按 Target 分发代码生成。
 
 ```text
-web           直接渲染（HTML + 浏览器运行时，与 TSone 一致）
-mp-weixin     WXML / WXSS / JS 静态转换（迁移 TSone build --mp-weixin）
-mp-alipay     AXML / ACSS 静态转换
-mp-bytedance  ttml / ttss 静态转换
-app-*         远期占位（app-ios / app-android / app-harmony）
+web            静态 HTML 与浏览器脚本，支持 SSR
+mp-weixin      WXML / WXSS / JS
+mp-alipay      AXML / ACSS / JS
+mp-bytedance   TTML / TTSS / JS
+mp-xiaohongshu XHSML / CSS / JS
+app-ios        Swift / SwiftUI
+app-android    Kotlin / Jetpack Compose
+app-harmony    ArkTS / ArkUI
 ```
 
 **编译流水线**：入口文档 → 静态分析（可编译性校验）→ VNode 子集抽取 → 各 Target 代码生成 → 原生工程文件输出。
@@ -126,11 +131,11 @@ app-*         远期占位（app-ios / app-android / app-harmony）
 | M1 | Web 产物：迁移 / 复用 TSone 核心到 `transone`，建立 monorepo 骨架 | `transone build --target web` 产出可运行 H5 站点（已完成） |
 | M2 | 微信小程序：泛化 TSone `build --mp-weixin` 为 Target 抽象 | `transone build --target mp-weixin` 产出可被微信开发者工具打开的原生工程（已完成） |
 | M3 | 阿里、字节小程序：新增 `mp-alipay` / `mp-bytedance` Target | 两端均产出可构建的原生工程；沉淀跨端差异层（模板语法映射、样式单位、API 能力映射）（已完成） |
-| M4（远期） | App 端探索：iOS / Android / 鸿蒙技术选型 | 输出技术选型结论，不阻塞 M1–M3 设计 |
+| M4 | iOS、Android、HarmonyOS 原生 App | 已实现单页原生工程生成。平台工具链与设备验收按目标工程执行 |
 
 ## 10. 开放问题
 
-1. **App 端技术路线**：自绘渲染引擎（如 Skia）vs 编译到原生 vs 原生容器 + WebView——决定 Target 抽象是否需要"原生渲染后端"，M1–M3 阶段预留即可，不提前设计。
-2. **小程序模板语法覆盖范围**：WXML / AXML / ttml 子集边界如何定义，哪些组件 / 事件映射需要按端定制（如 `wx.request` vs `my.request` vs `tt.request`）。
+1. **App 端覆盖范围**：后续如何扩展静态编译能力、页面支持及各平台工具链验证。
+2. **小程序模板语法覆盖范围**：维护 WXML、AXML、TTML、XHSML 的子集，以及组件和事件的端差异。
 3. **与 TSone 的 API 兼容策略**：核心包直接复用 vs 分叉演进。建议：Web 端完全复用 TSone API；小程序端约束为可静态编译的子集，并在文档中声明差异。
 4. **跨端能力映射表的维护机制**：各端 API / 组件能力差异的登记与测试方式（建议以表格 + 契约测试固化）。

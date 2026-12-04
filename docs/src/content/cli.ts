@@ -23,14 +23,14 @@ const GITHUB_URL = 'https://github.com/geektech-team/transone';
 export const cliLandingPage: DocPage = {
   path: '/cli',
   title: 'transone-cli 多端编译器',
-  description: 'Bun-native 多端编译器：Target 抽象、CLI 命令与配置参考，把一份 TypeScript 源码静态转换为 Web 与多端小程序原生工程。',
+  description: 'Bun-native 多端编译器：Target 抽象、CLI 命令与配置参考，支持构建 Web、小程序和原生 App 工程。',
   section: 'cli',
   order: -1,
   body: [
     hero(
       'Bun-native 多端编译器 · Target 抽象',
       '一份 TypeScript 源码，按 Target 静态转换',
-      'transone-cli 把同一份 TypeScript 源码按目标端（web / mp-weixin / mp-alipay / mp-bytedance / app-*）静态转换为原生工程，产物不携带框架运行时；编译期快速失败，未实现的端直接报错。',
+      '用同一份 TypeScript 源码构建 Web 站点、四个平台的小程序工程，以及 iOS、Android 和 HarmonyOS 原生 App 工程。通过 --target 指定构建目标。',
       [
         { label: '快速开始', href: '/cli/getting-started', primary: true },
         { label: '命令参考', href: '/cli/commands' },
@@ -82,7 +82,7 @@ export const cliLandingPage: DocPage = {
       },
       {
         title: '目标端',
-        description: 'BuildTarget 接口、TargetRegistry 注册表与 web / 小程序目标端实现。',
+        description: 'BuildTarget 接口、TargetRegistry 注册表及 Web、小程序、原生 App 目标端。',
         href: '/cli/targets',
       },
       {
@@ -153,10 +153,14 @@ bun run build      # 等价于 transone build，默认构建 web 目标端`),
     codeBlock('bash', `transone build --target web            # H5 静态站点（已实现）
 transone build --target mp-weixin     # 微信小程序原生工程（已实现）
 transone build --target mp-alipay     # 阿里小程序原生工程（已实现）
-transone build --target mp-bytedance  # 字节小程序原生工程（已实现）`),
+transone build --target mp-bytedance  # 字节小程序原生工程（已实现）
+transone build --target mp-xiaohongshu # 小红书小程序原生工程
+transone build --target app-ios       # SwiftUI / Xcode 工程
+transone build --target app-android   # Jetpack Compose / Gradle 工程
+transone build --target app-harmony   # ArkTS / ArkUI 工程`),
     callout(
       'info',
-      ['未实现的 Target 会在编译期快速报错并给出路线图阶段，而不是产出残缺产物。'],
+      ['CLI 会拒绝未知的构建目标，并报告目标端无法编译的写法。'],
       '快速失败'
     ),
     heading(2, '下一步'),
@@ -351,7 +355,7 @@ export const cliTargetsPage: DocPage = {
     ]),
     paragraph('内置注册表', inlineCode('TargetRegistry'), '（单例 ', inlineCode('targetRegistry'),
       '）提供 ', inlineCode('register / resolve / getAvailableTargets'),
-      '；注册表构造时注册 4 个已实现目标与 3 个远期占位目标：'),
+      '。内置目标包括 Web、四个小程序平台和三个原生 App 平台。'),
     table(
       ['类型', '实现', '状态'],
       [
@@ -359,13 +363,16 @@ export const cliTargetsPage: DocPage = {
         ['mp-weixin', 'MpTarget（微信方言）', '已实现：微信小程序原生工程'],
         ['mp-alipay', 'MpTarget（支付宝方言）', '已实现：支付宝小程序原生工程'],
         ['mp-bytedance', 'MpTarget（字节方言）', '已实现：抖音小程序原生工程'],
-        ['app-ios / app-android / app-harmony', 'PlaceholderTarget', '远期：未实现的端编译期快速报错'],
+        ['mp-xiaohongshu', 'MpTarget（小红书方言）', '已实现：小红书小程序原生工程'],
+        ['app-ios', 'AppTarget（iOS 方言）', '已实现：SwiftUI / Xcode 工程生成'],
+        ['app-android', 'AppTarget（Android 方言）', '已实现：Jetpack Compose / Gradle 工程生成'],
+        ['app-harmony', 'AppTarget（HarmonyOS 方言）', '已实现：ArkTS / ArkUI 工程生成'],
       ]
     ),
     callout(
       'info',
-      ['未实现的 Target 会注册为占位目标（PlaceholderTarget），构建时快速报错并给出对应阶段。'],
-      '占位目标'
+      ['Web 的 web-mobile 与 web-pc 选项共用 WebTarget，并选择不同的组件实现。AppTarget 支持可静态编译的单页应用，生成后使用对应平台工具链构建。'],
+      '构建范围'
     ),
     heading(2, '小程序编译管线'),
     paragraph(
@@ -375,9 +382,7 @@ export const cliTargetsPage: DocPage = {
     callout(
       'info',
       [
-        '方言（dialect）层负责微信 / 支付宝 / 字节三端模板语法差异，',
-        inlineCode('mpWeixinTarget / mpAlipayTarget / mpBytedanceTarget'),
-        ' 各自绑定一个方言实例。',
+        '微信、支付宝、抖音和小红书分别绑定一个小程序方言，处理模板与样式的语法差异。',
       ],
       '方言'
     ),
