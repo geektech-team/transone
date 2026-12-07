@@ -35,7 +35,6 @@
   "scripts": {
     "build": "bun scripts/build.ts",
     "build:types": "bunx tsc --project tsconfig.build.json",
-    "lint": "eslint . --ext .ts",
     "format": "prettier --write . --ignore-path .gitignore",
     "test": "bun test"
   },

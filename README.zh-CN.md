@@ -243,13 +243,10 @@ CI 先构建工作区包，再运行 `bun run docs:build -- --base=/transone/`�
 
 ## 发布前检查
 
-对齐 TSone：
+运行与 PR 工作流一致的类型、测试、构建和打包安装检查。
 
 ```bash
-bun test && bunx tsc --noEmit && bun run build && \
-bun pm pack --cwd packages/transone --dry-run && \
-bun pm pack --cwd packages/transone-cli --dry-run && \
-bun pm pack --cwd packages/transone-ui --dry-run
+bun run verify
 ```
 
 ## License

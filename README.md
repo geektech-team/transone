@@ -229,13 +229,10 @@ CI builds the workspace packages, then runs `bun run docs:build -- --base=/trans
 
 ## Pre-publish checklist
 
-Aligned with TSone:
+Run the same type, test, build, and tarball checks used by the pull request workflow.
 
 ```bash
-bun test && bunx tsc --noEmit && bun run build && \
-bun pm pack --cwd packages/transone --dry-run && \
-bun pm pack --cwd packages/transone-cli --dry-run && \
-bun pm pack --cwd packages/transone-ui --dry-run
+bun run verify
 ```
 
 ## License

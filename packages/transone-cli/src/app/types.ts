@@ -8,8 +8,8 @@ export interface NativeStateEntry {
 }
 
 export interface NativeStyle {
-  color?: string;
-  backgroundColor?: string;
+  color?: string | number;
+  backgroundColor?: string | number;
   fontSize?: number;
   fontWeight?: string | number;
   padding?: number;

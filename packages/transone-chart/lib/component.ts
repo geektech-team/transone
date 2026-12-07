@@ -61,9 +61,7 @@ export class TcChart extends Component<TcChartProps, TcChartState> {
   private resizeDebounced: Debounced<() => void> | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private mpResizeHandler: (() => void) | null = null;
-  /** Web 端 hover 事件句柄（mousemove / mouseleave），卸载时移除。 */
-  private hoverHandlers: Array<[string, (e: Event) => void]> = [];
-  private hoverElement: HTMLCanvasElement | null = null;
+  private disposeHoverEvents: (() => void) | null = null;
 
   protected initState(): TcChartState {
     return { canvasId: CANVAS_ID };
@@ -124,7 +122,10 @@ export class TcChart extends Component<TcChartProps, TcChartState> {
     this.mountRevision++;
     this.attachVersion = (this.attachVersion ?? 0) + 1;
     this.teardownAutoResize();
-    this.teardownHoverEvents();
+    // 小程序编译会把 this 上的直接调用解析为组件方法。
+    const disposeHoverEvents = this.disposeHoverEvents;
+    this.disposeHoverEvents = null;
+    disposeHoverEvents?.();
     this.chart?.destroy();
     this.chart = null;
   }
@@ -205,7 +206,7 @@ export class TcChart extends Component<TcChartProps, TcChartState> {
     if (detectMiniProgramGlobal()) {
       return;
     }
-    if (this.destroyed || this.hoverHandlers.length > 0) {
+    if (this.destroyed || this.disposeHoverEvents) {
       return;
     }
     const element = this.getElement() as HTMLCanvasElement | null;
@@ -213,45 +214,69 @@ export class TcChart extends Component<TcChartProps, TcChartState> {
       return;
     }
 
-    const onMove = this.guardChartCallback((event: Event): void => {
+    const updateHover = (clientX: number, clientY: number): void => {
       const chart = this.chart;
       if (!chart) {
         return;
       }
-      const mouse = event as MouseEvent;
       const rect = element.getBoundingClientRect();
-      const relX = mouse.clientX - rect.left;
-      const relY = mouse.clientY - rect.top;
       // 同步图表逻辑尺寸，避免 resize 防抖窗口内坐标系偏移导致命中错位
-      const w = rect.width;
-      const h = rect.height;
-      if (w > 0 && h > 0) {
-        chart.resize(w, h);
+      if (rect.width > 0 && rect.height > 0) {
+        chart.resize(rect.width, rect.height);
       }
-      chart.setHover(relX, relY);
+      chart.setHover(clientX - rect.left, clientY - rect.top);
+    };
+    const requestFrame =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame.bind(globalThis)
+        : null;
+    const cancelFrame =
+      typeof cancelAnimationFrame === 'function'
+        ? cancelAnimationFrame.bind(globalThis)
+        : null;
+    let pending: { clientX: number; clientY: number; handle: number } | null =
+      null;
+    const cancelPending = (): void => {
+      if (!pending) return;
+      const { handle } = pending;
+      pending = null;
+      cancelFrame?.(handle);
+    };
+    const onMove = this.guardChartCallback((event: Event): void => {
+      if (!this.chart) return;
+      const { clientX, clientY } = event as MouseEvent;
+      if (!requestFrame || !cancelFrame) {
+        updateHover(clientX, clientY);
+        return;
+      }
+      if (pending) {
+        pending.clientX = clientX;
+        pending.clientY = clientY;
+        return;
+      }
+      const frame = { clientX, clientY, handle: 0 };
+      pending = frame;
+      frame.handle = requestFrame(
+        this.guardChartCallback(() => {
+          if (pending !== frame) return;
+          pending = null;
+          updateHover(frame.clientX, frame.clientY);
+        })
+      );
     });
     const onLeave = this.guardChartCallback((): void => {
+      cancelPending();
       this.chart?.clearHover();
     });
 
     element.addEventListener('mousemove', onMove);
     element.addEventListener('mouseleave', onLeave);
-    this.hoverElement = element;
-    this.hoverHandlers = [
-      ['mousemove', onMove],
-      ['mouseleave', onLeave],
-    ];
-  }
-
-  private teardownHoverEvents(): void {
-    // Component teardown clears el before onUnmounted, so keep the actual
-    // listener owner until these manually registered listeners are removed.
-    const element = this.hoverElement;
-    for (const [type, handler] of this.hoverHandlers) {
-      element?.removeEventListener(type, handler);
-    }
-    this.hoverHandlers = [];
-    this.hoverElement = null;
+    // Teardown clears this.el before onUnmounted. Keep the listener owner here.
+    this.disposeHoverEvents = () => {
+      cancelPending();
+      element.removeEventListener('mousemove', onMove);
+      element.removeEventListener('mouseleave', onLeave);
+    };
   }
 
   /* —— 自动重绘：容器 / 窗口尺寸变化时防抖重绘 —— */

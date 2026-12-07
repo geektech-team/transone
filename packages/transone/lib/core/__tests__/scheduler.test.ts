@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach, spyOn } from 'bun:test';
 
 import { Component } from '../component';
 import { VNode } from '../vnode';
+import { ReactiveScheduler } from '../reactive/scheduler';
 import {
   reactive,
   effect,
@@ -173,6 +174,59 @@ describe('ReactiveScheduler', () => {
 
     flushSync();
     expect(container.textContent).toBe('Count: 2');
+  });
+
+  it('continues independent component updates after a render throws', async () => {
+    const failing = new CounterComponent();
+    const healthy = new CounterComponent();
+    const failure = new Error('render failed');
+    failing.mount(container);
+    healthy.mount(container);
+
+    const render = spyOn(failing, 'render').mockImplementation(() => {
+      throw failure;
+    });
+    try {
+      failing.state.count = 1;
+      healthy.state.count = 2;
+      const completed = nextTick();
+
+      expect(() => flushSync()).toThrow(failure);
+      await completed;
+      expect(container.lastElementChild?.textContent).toBe('Count: 2');
+    } finally {
+      render.mockRestore();
+      failing.unmount();
+      healthy.unmount();
+    }
+  });
+
+  it('uses one queued microtask even when a synchronous flush drains its work early', async () => {
+    const local = new ReactiveScheduler();
+    const state = reactive({ first: 0, second: 0 });
+    const runs: Array<[string, number]> = [];
+    const options = { scheduler: local.enqueue.bind(local) };
+    effect(() => runs.push(['first', state.first]), options);
+    effect(() => runs.push(['second', state.second]), options);
+    runs.length = 0;
+
+    const queue = spyOn(globalThis, 'queueMicrotask');
+    try {
+      state.first = 1;
+      state.second = 1;
+      local.flush();
+      state.second = 2;
+
+      expect(queue).toHaveBeenCalledTimes(1);
+      await local.nextTick();
+      expect(runs).toEqual([
+        ['first', 1],
+        ['second', 1],
+        ['second', 2],
+      ]);
+    } finally {
+      queue.mockRestore();
+    }
   });
 
   it('卸载后的组件不会因待冲刷任务而重新渲染', () => {

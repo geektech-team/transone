@@ -30,7 +30,7 @@ describe('TcChart 小程序生命周期', () => {
     }
   });
 
-  test('小程序编译丢失类字段初始化时不访问 Web hoverHandlers', () => {
+  test('小程序编译丢失类字段初始化时跳过 Web 悬停设置', () => {
     Reflect.set(globalThis, 'wx', {});
     const chart = Object.create(TcChart.prototype) as {
       setupHoverEvents(): void;

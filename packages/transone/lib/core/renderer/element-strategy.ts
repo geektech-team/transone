@@ -5,7 +5,6 @@ import {
   EventListeners,
   HTMLNode,
   HTMLProps,
-  VNode,
   isHTMLNode,
   toChildren,
 } from '../vnode';
@@ -18,6 +17,7 @@ import {
 } from './props';
 import type { RenderRuntimeContext, RenderStrategy, Renderable } from './types';
 import { getRouter } from '../../router/instance-state';
+import { patchChildren } from './children';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -229,11 +229,16 @@ export class ElementRenderStrategy<
     newVNode: TNode,
     context: RenderRuntimeContext
   ): void {
-    this.updateOrdinaryChildren(
+    const { errors, keyed } = patchChildren(
       element,
       toChildren(oldVNode.children),
       toChildren(newVNode.children),
       context
+    );
+    errors.throwIfAny(
+      keyed
+        ? 'Removed keyed children teardown failed'
+        : 'Removed element children teardown failed'
     );
   }
 
@@ -371,163 +376,6 @@ export class ElementRenderStrategy<
       context.templateEngine.state as Record<string, unknown>,
       context.guardCallback
     );
-  }
-
-  private updateOrdinaryChildren(
-    element: Element,
-    oldChildren: Array<VNode | string>,
-    newChildren: Array<VNode | string>,
-    context: RenderRuntimeContext
-  ): void {
-    this.assertNoDuplicateKeys(oldChildren);
-    this.assertNoDuplicateKeys(newChildren);
-
-    if (this.hasOnlyKeyedChildren(oldChildren, newChildren)) {
-      this.updateKeyedChildren(element, oldChildren, newChildren, context);
-      return;
-    }
-
-    const sharedLength = Math.min(oldChildren.length, newChildren.length);
-
-    for (let index = 0; index < sharedLength; index += 1) {
-      const childNode = element.childNodes[index];
-      if (!childNode) {
-        element.appendChild(
-          context.renderer.mount(newChildren[index], context)
-        );
-        continue;
-      }
-      context.renderer.patch(
-        oldChildren[index],
-        newChildren[index],
-        childNode,
-        context
-      );
-    }
-
-    for (let index = sharedLength; index < newChildren.length; index += 1) {
-      element.appendChild(context.renderer.mount(newChildren[index], context));
-    }
-
-    const errors = new CleanupErrors();
-    for (
-      let index = oldChildren.length - 1;
-      index >= newChildren.length;
-      index -= 1
-    ) {
-      const childNode = element.childNodes[index];
-      if (childNode) {
-        errors.attempt(() =>
-          context.renderer.unmount(oldChildren[index], childNode, context)
-        );
-        errors.attempt(() => {
-          if (childNode.parentNode === element) element.removeChild(childNode);
-        });
-      }
-    }
-    errors.throwIfAny('Removed element children teardown failed');
-  }
-
-  private updateKeyedChildren(
-    element: Element,
-    oldChildren: Array<VNode | string>,
-    newChildren: Array<VNode | string>,
-    context: RenderRuntimeContext
-  ): void {
-    const oldEntries = oldChildren.map((vnode, index) => ({
-      vnode,
-      node: element.childNodes[index],
-      index,
-    }));
-    const keyedOldEntries = new Map<
-      string | number,
-      { vnode: VNode | string; node: Node; index: number }
-    >();
-    const usedOldIndexes = new Set<number>();
-
-    oldEntries.forEach((entry) => {
-      const key = this.getVNodeKey(entry.vnode);
-      if (key !== undefined && entry.node) {
-        keyedOldEntries.set(key, {
-          vnode: entry.vnode,
-          node: entry.node,
-          index: entry.index,
-        });
-      }
-    });
-
-    newChildren.forEach((newChild, newIndex) => {
-      const key = this.getVNodeKey(newChild);
-      const oldEntry = key === undefined ? undefined : keyedOldEntries.get(key);
-      let nextNode: Node;
-
-      if (oldEntry) {
-        nextNode = context.renderer.patch(
-          oldEntry.vnode,
-          newChild,
-          oldEntry.node,
-          context
-        );
-        usedOldIndexes.add(oldEntry.index);
-      } else {
-        nextNode = context.renderer.mount(newChild, context);
-      }
-
-      const referenceNode = element.childNodes[newIndex] ?? null;
-      if (nextNode !== referenceNode) {
-        element.insertBefore(nextNode, referenceNode);
-      }
-    });
-
-    const errors = new CleanupErrors();
-    oldEntries.forEach((entry) => {
-      if (!entry.node || usedOldIndexes.has(entry.index)) {
-        return;
-      }
-
-      const node = entry.node;
-      errors.attempt(() =>
-        context.renderer.unmount(entry.vnode, node, context)
-      );
-      errors.attempt(() => {
-        if (node.parentNode === element) element.removeChild(node);
-      });
-    });
-    errors.throwIfAny('Removed keyed children teardown failed');
-  }
-
-  private hasOnlyKeyedChildren(
-    oldChildren: Array<VNode | string>,
-    newChildren: Array<VNode | string>
-  ): boolean {
-    return [...oldChildren, ...newChildren].every(
-      (child) => this.getVNodeKey(child) !== undefined
-    );
-  }
-
-  private assertNoDuplicateKeys(children: Array<VNode | string>): void {
-    const keys = new Set<string | number>();
-
-    children.forEach((child) => {
-      const key = this.getVNodeKey(child);
-      if (key === undefined) {
-        return;
-      }
-
-      if (keys.has(key)) {
-        throw new Error(`Duplicate key "${key}"`);
-      }
-
-      keys.add(key);
-    });
-  }
-
-  private getVNodeKey(vnode: VNode | string): string | number | undefined {
-    if (typeof vnode === 'string') {
-      return undefined;
-    }
-
-    return vnode.key;
   }
 
   private collectListeners(vnode: HTMLNode): EventListeners {

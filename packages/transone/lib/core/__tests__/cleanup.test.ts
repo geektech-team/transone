@@ -552,4 +552,51 @@ describe('renderer teardown ownership', () => {
       expect(instances.every((instance) => !instance.mounted)).toBe(true);
     }
   );
+
+  it('keeps the committed keyed slot order when removing a child throws', () => {
+    const renderer = new RendererContext();
+    const vnode = slot('content');
+    const failing = createComponent({
+      component: CleanupComponent,
+      props: { name: 'removed', fail: 'before' },
+      key: 'removed',
+    });
+    const retained = createComponent({
+      component: CleanupComponent,
+      props: { name: 'retained' },
+      key: 'retained',
+    });
+    const registered = new Set<ComponentInstance>();
+    const context: RenderRuntimeContext = {
+      renderer,
+      templateEngine: new TemplateEngine({}),
+      slots: { content: [failing, retained] },
+      registerChild: (child) => registered.add(child),
+      unregisterChild: (child) => registered.delete(child),
+    };
+
+    const node = renderer.mount(vnode, context);
+    const retainedNode = node.childNodes[1];
+    context.slots.content = [retained];
+    expect(() => renderer.patch(vnode, vnode, node, context)).toThrow(
+      'before failed'
+    );
+    expect(node.childNodes).toHaveLength(1);
+    expect(node.firstChild).toBe(retainedNode);
+    expect(registered.size).toBe(1);
+
+    const added = createComponent({
+      component: CleanupComponent,
+      props: { name: 'added' },
+      key: 'added',
+    });
+    context.slots.content = [added, retained];
+    renderer.patch(vnode, vnode, node, context);
+    expect(node.childNodes).toHaveLength(2);
+    expect(node.lastChild).toBe(retainedNode);
+    expect(registered.size).toBe(2);
+
+    renderer.unmount(vnode, node, context);
+    expect(registered.size).toBe(0);
+  });
 });

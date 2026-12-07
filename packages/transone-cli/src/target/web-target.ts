@@ -84,10 +84,6 @@ export class WebTarget implements BuildTarget {
     // 动态加载：project.ts 依赖 'transone/dom'（框架 dist 的 DOM
     // 渲染模块），仅在站点渲染路径需要。
     const { renderProjectHtml } = await import('../project');
-    for (const [route, entry] of Object.entries(config.pages)) {
-      await renderProjectHtml(config, {}, entry, route, contexts.get(entry));
-    }
-
     const builtByEntry = new Map<string, BuiltPage>();
     const failures: string[] = [];
     for (const entry of entries) {

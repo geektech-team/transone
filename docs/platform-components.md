@@ -176,8 +176,13 @@ App 生成器支持单页内静态嵌套组件，每个组件实例具有独立�
 
 原有节点、内联样式和有限状态动作仍是编译边界。不支持动态组件、复杂 slots/emitters、
 任意 JS 表达式、异步请求、原生多页路由或任意 CSS 规则。
-现有原生生成器会校验并携带内联 style，但尚未输出对应的原生样式修饰链；
-本轮组件选择和状态组合不代表完整布局样式已对齐。
+容器、文本和按钮的静态 VNode `style` 会生成对应的 SwiftUI、Compose 和 ArkUI 样式。
+布局支持 `padding`、`margin`、`width`、`height`、`backgroundColor`、`borderRadius`。
+文本和按钮支持 `color`、`fontSize`、`fontWeight` 和 `textAlign`，并继承所在容器的文字样式。
+长度支持非负数字和 `px` 字符串，生成时使用各端的逻辑单位。
+颜色支持十六进制 `#RGB`、`#RGBA`、`#RRGGBB`、`#RRGGBBAA`，以及基本命名颜色、
+`transparent` 和 RGB/ARGB 整数。字重支持 `normal`、`bold` 和 `100` 至 `900` 的百位值。
+对齐支持 `left`、`start`、`center`、`right`、`end`，其中 `left` 和 `right` 按文字方向映射到起始和末尾。
 共享基类若包含 App 不支持的 initStyles 规则，可由 App 子类覆盖为空并使用受支持的内联样式。
 不支持的写法会在覆盖旧输出前给出源码诊断。
 非空生命周期钩子（包括 beforeMount、onPropsChange 和错误边界）同样会被拒绝，

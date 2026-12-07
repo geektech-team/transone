@@ -58,7 +58,38 @@ afterEach(() => {
 });
 
 describe('recoverable build output', () => {
-  it('keeps good Web output when browser bundling fails after document preflight', async () => {
+  it('renders each Web route once with its own location', async () => {
+    const root = fixture();
+    const key = `transoneRenderRoutes-${crypto.randomUUID()}`;
+    const seen: string[] = [];
+    const globals = globalThis as typeof globalThis & Record<string, unknown>;
+    globals[key] = seen;
+    try {
+      web(
+        root,
+        `const route = window.location.pathname;
+         globalThis[${JSON.stringify(key)}].push(route);
+         return '<html><body>' + route + '</body></html>';`
+      );
+      const result = await build({
+        root,
+        base: '/preview',
+        config: { pages: { '/about': 'src/main.ts' } },
+      });
+      expect(seen).toEqual(['/preview/', '/preview/about']);
+      const pages = result.assetsBuilt
+        .filter((file) => file.endsWith('.html'))
+        .map((file) => readFileSync(file, 'utf8'));
+      expect(pages).toEqual([
+        '<html><body>/preview/</body></html>',
+        '<html><body>/preview/about</body></html>',
+      ]);
+    } finally {
+      delete globals[key];
+    }
+  });
+
+  it('keeps good Web output when browser bundling fails', async () => {
     const root = fixture();
     web(root);
     write(

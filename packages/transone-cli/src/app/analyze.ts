@@ -7,7 +7,8 @@ import {
 import type { ResolvedConfig } from '../types';
 import type * as tsTypes from 'typescript';
 import { loadTypescript } from '../mp/ts-loader';
-import { nativeError } from './errors';
+import { nativeError, nativeErrorAt } from './errors';
+import { nativeStyleValue } from './styles';
 import type {
   NativeAction,
   NativeNode,
@@ -19,18 +20,6 @@ import type {
 
 const CONTAINERS = new Set(['view', 'main', 'div']);
 const TEXT = new Set(['text', 'span', 'p', 'h1']);
-const STYLE_KEYS = new Set([
-  'color',
-  'backgroundColor',
-  'fontSize',
-  'fontWeight',
-  'padding',
-  'margin',
-  'width',
-  'height',
-  'borderRadius',
-  'textAlign',
-]);
 
 export async function analyzeNativeScreen(
   entry: string,
@@ -176,7 +165,7 @@ function readNode(
   actions: Map<string, NativeAction>
 ): NativeNode {
   const tag = stringValue(ts, get(ts, node, 'tag'), file, 'VNode tag');
-  const style = readStyle(ts, get(ts, node, 'props'), file);
+  const style = readStyle(ts, get(ts, node, 'props'));
   const children = get(ts, node, 'children');
   const childNodes =
     children && ts.isArrayLiteralExpression(children)
@@ -267,37 +256,26 @@ function readClick(
 
 function readStyle(
   ts: typeof tsTypes,
-  props: tsTypes.Expression | undefined,
-  file: string
+  props: tsTypes.Expression | undefined
 ): NativeStyle | undefined {
   if (!props || !ts.isObjectLiteralExpression(props)) return undefined;
   const style = get(ts, props, 'style');
-  if (!style || !ts.isObjectLiteralExpression(style)) return undefined;
+  if (!style) return undefined;
+  if (!ts.isObjectLiteralExpression(style)) {
+    throw nativeErrorAt(style, '原生 style 需要静态对象');
+  }
   const out: Record<string, string | number> = {};
   for (const item of style.properties) {
     if (
       !ts.isPropertyAssignment(item) ||
-      !ts.isIdentifier(item.name) ||
-      !STYLE_KEYS.has(item.name.text)
+      !(ts.isIdentifier(item.name) || ts.isStringLiteral(item.name))
     )
-      throw nativeError(file, '不支持的原生样式属性');
-    const value = literalValue(ts, item.initializer);
-    const keyword =
-      item.name.text === 'color' ||
-      item.name.text === 'backgroundColor' ||
-      item.name.text === 'fontWeight' ||
-      item.name.text === 'textAlign';
-    if (keyword && (typeof value === 'string' || typeof value === 'number')) {
-      out[item.name.text] = value;
-      continue;
-    }
-    if (
-      typeof value !== 'number' &&
-      !(typeof value === 'string' && /^\d+(\.\d+)?px$/.test(value))
-    )
-      throw nativeError(file, `样式 ${item.name.text} 只支持数字或 px`);
-    out[item.name.text] =
-      typeof value === 'string' ? Number.parseFloat(value) : value;
+      throw nativeErrorAt(item, '不支持的原生样式属性');
+    out[item.name.text] = nativeStyleValue(
+      item.name.text,
+      literalValue(ts, item.initializer),
+      item.initializer
+    );
   }
   return out as NativeStyle;
 }

@@ -1,3 +1,4 @@
+import { CleanupErrors } from '../cleanup';
 import type { ReactiveEffect } from './types';
 
 /**
@@ -14,6 +15,7 @@ export class ReactiveScheduler {
   private readonly pending = new Set<ReactiveEffect>();
   private currentBatch: Set<ReactiveEffect> | null = null;
   private flushing = false;
+  private scheduled = false;
   private flushPromise: Promise<void> | null = null;
   private flushResolve: (() => void) | null = null;
 
@@ -25,8 +27,12 @@ export class ReactiveScheduler {
       return;
     }
     this.pending.add(effect);
-    if (!this.flushing) {
-      queueMicrotask(() => this.flush());
+    if (!this.flushing && !this.scheduled) {
+      this.scheduled = true;
+      queueMicrotask(() => {
+        this.scheduled = false;
+        this.flush();
+      });
     }
   }
 
@@ -46,6 +52,7 @@ export class ReactiveScheduler {
       return;
     }
     this.flushing = true;
+    const errors = new CleanupErrors();
     try {
       while (this.pending.size > 0) {
         const batch = new Set(this.pending);
@@ -53,7 +60,7 @@ export class ReactiveScheduler {
         this.currentBatch = batch;
         for (const effect of batch) {
           if (effect.active) {
-            effect();
+            errors.attempt(effect);
           }
         }
       }
@@ -65,10 +72,11 @@ export class ReactiveScheduler {
       this.flushPromise = null;
       resolve?.();
     }
+    errors.throwIfAny('Reactive updates failed');
   }
 
   /**
-   * 返回一个在待冲刷的 effect 全部执行完成后 resolve 的 Promise。
+   * 等待已入队的 effect 处理完毕。错误由执行本次冲刷的调用方或微任务报告。
    * 若当前没有待冲刷任务，立即 resolve。
    */
   public nextTick(): Promise<void> {

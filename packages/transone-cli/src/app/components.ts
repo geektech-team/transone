@@ -18,6 +18,7 @@ import {
 } from '../components/method-decorators';
 import type { ResolvedConfig } from '../types';
 import { nativeError } from './errors';
+import { nativeStyleValue } from './styles';
 import type {
   NativeAction,
   NativeNode,
@@ -56,18 +57,6 @@ interface Instance {
 }
 const CONTAINERS = new Set(['view', 'main', 'div']);
 const TEXT = new Set(['text', 'span', 'p', 'h1']);
-const STYLES = new Set([
-  'color',
-  'backgroundColor',
-  'fontSize',
-  'fontWeight',
-  'padding',
-  'margin',
-  'width',
-  'height',
-  'borderRadius',
-  'textAlign',
-]);
 function fail(node: ts.Node, message: string): never {
   const source = node.getSourceFile();
   const point = source.getLineAndCharacterOfPosition(node.getStart());
@@ -1510,7 +1499,7 @@ class NativeComposer {
           return {
             key: name(item.name),
             value: this.literal(item.initializer, instance),
-            node: item as ts.Node,
+            node: item.initializer as ts.Node,
           };
         })
       : Object.entries(this.fieldObject(style, instance, 'style')).map(
@@ -1520,18 +1509,8 @@ class NativeComposer {
             node: style as ts.Node,
           })
         );
-    for (const { key, value, node } of entries) {
-      if (!STYLES.has(key)) fail(node, '不支持的原生样式属性');
-      if (
-        ['color', 'backgroundColor', 'fontWeight', 'textAlign'].includes(key) &&
-        (typeof value === 'string' || typeof value === 'number')
-      )
-        out[key] = value;
-      else if (typeof value === 'number') out[key] = value;
-      else if (typeof value === 'string' && /^\d+(\.\d+)?px$/.test(value))
-        out[key] = parseFloat(value);
-      else fail(node, `样式 ${key} 只支持数字或 px`);
-    }
+    for (const { key, value, node } of entries)
+      out[key] = nativeStyleValue(key, value, node);
     return out as NativeStyle;
   }
   private node(

@@ -1,5 +1,18 @@
-import type { NativeAction, NativeDialect, NativeNode, NativeScreen, NativeTextPart } from './types';
-import { nativeExpression, nativeRuntimeSource, nativeString, type NativeLanguage } from './runtime-codegen';
+import type {
+  NativeAction,
+  NativeDialect,
+  NativeNode,
+  NativeScreen,
+  NativeStyle,
+  NativeTextPart,
+} from './types';
+import {
+  nativeExpression,
+  nativeRuntimeSource,
+  nativeString,
+  type NativeLanguage,
+} from './runtime-codegen';
+import { nativeButton, nativeContainer, nativeLabel } from './style-codegen';
 
 function runtimeText(parts: NativeTextPart[], language: NativeLanguage): string {
   const values = parts.map(part => nativeExpression(part.kind === 'expression' ? part.value : part.kind === 'state' ? part : {kind:'literal',value:part.value},language,language==='ark'?'this.runtime.':'runtime.'));
@@ -13,17 +26,7 @@ function runtimeAction(value: NativeAction, language: NativeLanguage): string {
   const expression=value.kind==='set-literal'?nativeExpression({kind:'literal',value:value.value},language):`${runtime}binary("+", ${runtime}getState(${nativeString(value.key,language)}), ${nativeExpression({kind:'literal',value:value.by},language)})`;
   return `${runtime}assign(${nativeString(value.key,language)}, ${expression})`;
 }
-function runtimeNode(node: NativeNode, language: NativeLanguage, indent='    '): string {
-  if(node.kind==='container')return `${indent}${language==='swift'?'VStack {':language==='kotlin'?'Column {':'Column() {'}\n${node.children.map(child=>runtimeNode(child,language,indent+'  ')).join('\n')}\n${indent}}`;
-  const label=runtimeText(node.parts,language);
-  if(node.kind==='text')return `${indent}Text(${label})`;
-  const body=runtimeAction(node.action,language);
-  return language==='swift'?`${indent}Button(${label}, action: runtime.action { ${body} })`
-    :language==='kotlin'?`${indent}Button(onClick = runtime.action { ${body} }) { Text(${label}) }`
-    :`${indent}Button(${label}).onClick(this.runtime.action(() => { ${body}; }))`;
-}
-
-function text(parts: NativeTextPart[], language: 'swift' | 'kotlin' | 'ark'): string {
+function text(parts: NativeTextPart[], language: NativeLanguage): string {
   if(parts.some(part=>part.kind==='expression'))throw new Error('Native expressions require a component runtime');
   const simple=parts as Exclude<NativeTextPart,{kind:'expression'}>[];
   if (language === 'swift') {
@@ -35,29 +38,46 @@ function text(parts: NativeTextPart[], language: 'swift' | 'kotlin' | 'ark'): st
   }
   return simple.map((part) => part.kind === 'literal' ? JSON.stringify(part.value) : `this.${part.key}`).join(' + ') || '""';
 }
-function action(node: Extract<NativeNode, { kind: 'button' }>, language: 'swift' | 'kotlin' | 'ark'): string {
-  return nativeAction(node.action, language);
-}
-function nativeAction(action: NativeAction, language: 'swift' | 'kotlin' | 'ark'): string {
+function nativeAction(action: NativeAction, language: NativeLanguage): string {
   if(action.kind==='invoke')throw new Error('Native method invocation requires a component runtime');
   if (action.kind === 'sequence') return action.actions.map(item => nativeAction(item, language)).join('; ');
   const target = language === 'ark' ? `this.${action.key}` : action.key;
   return action.kind === 'increment' ? `${target} ${action.by >= 0 ? '+=' : '-='} ${Math.abs(action.by)}` : `${target} = ${typeof action.value === 'string' ? JSON.stringify(action.value) : action.value}`;
 }
-function swiftNode(node: NativeNode, indent = '    '): string {
-  if (node.kind === 'container') return `${indent}VStack {\n${node.children.map((child) => swiftNode(child, `${indent}  `)).join('\n')}\n${indent}}`;
-  if (node.kind === 'text') return `${indent}Text(${text(node.parts, 'swift')})`;
-  return `${indent}Button(${text(node.parts, 'swift')}) { ${action(node, 'swift')} }`;
-}
-function kotlinNode(node: NativeNode, indent = '    '): string {
-  if (node.kind === 'container') return `${indent}Column {\n${node.children.map((child) => kotlinNode(child, `${indent}  `)).join('\n')}\n${indent}}`;
-  if (node.kind === 'text') return `${indent}Text(${text(node.parts, 'kotlin')})`;
-  return `${indent}Button(onClick = { ${action(node, 'kotlin')} }) { Text(${text(node.parts, 'kotlin')}) }`;
-}
-function arkNode(node: NativeNode, indent = '    '): string {
-  if (node.kind === 'container') return `${indent}Column() {\n${node.children.map((child) => arkNode(child, `${indent}  `)).join('\n')}\n${indent}}`;
-  if (node.kind === 'text') return `${indent}Text(${text(node.parts, 'ark')})`;
-  return `${indent}Button(${text(node.parts, 'ark')}).onClick(() => { ${action(node, 'ark')} })`;
+function viewNode(
+  node: NativeNode,
+  language: NativeLanguage,
+  runtime: boolean,
+  indent = '    ',
+  inherited: NativeStyle = {}
+): string {
+  const style = { ...inherited, ...node.style };
+  if (node.kind === 'container') {
+    const { color, fontSize, fontWeight, textAlign } = style;
+    const textStyle = { color, fontSize, fontWeight, textAlign };
+    const children = node.children
+      .map((child) =>
+        viewNode(child, language, runtime, indent + '  ', textStyle)
+      )
+      .join('\n');
+    return indent + nativeContainer(children, style, language, indent);
+  }
+  const label = runtime
+    ? runtimeText(node.parts, language)
+    : text(node.parts, language);
+  if (node.kind === 'text') return indent + nativeLabel(label, style, language);
+  const body = runtime
+    ? runtimeAction(node.action, language)
+    : nativeAction(node.action, language);
+  let onClick = `{ ${body} }`;
+  if (language === 'ark') {
+    onClick = runtime
+      ? `this.runtime.action(() => { ${body}; })`
+      : `() => { ${body} }`;
+  } else if (runtime) {
+    onClick = `runtime.action ${onClick}`;
+  }
+  return indent + nativeButton(label, onClick, style, language, runtime, indent);
 }
 function swiftState(screen: NativeScreen): string { return screen.state.map((item) => `  @State private var ${item.key}: ${typeof item.value === 'number' ? 'Int' : typeof item.value === 'boolean' ? 'Bool' : 'String'} = ${JSON.stringify(item.value)}`).join('\n'); }
 function kotlinState(screen: NativeScreen): string { return screen.state.map((item) => `    var ${item.key} by remember { mutableStateOf(${JSON.stringify(item.value)}) }`).join('\n'); }
@@ -68,7 +88,7 @@ export const IOS_DIALECT: NativeDialect = {
   generateProject(screen, config) {
     return {
       'TransOneApp/TransOneApp.swift': `import SwiftUI\n\n@main struct TransOneApp: App { var body: some Scene { WindowGroup { ContentView() } } }\n`,
-      'TransOneApp/ContentView.swift': screen.program ? `import SwiftUI\nimport Foundation\n\n${nativeRuntimeSource(screen,'swift')}\nfinal class TnModel: ObservableObject {\n  @Published var revision = 0\n  let runtime = TnRuntime()\n  init() { runtime.changed = { [weak self] in self?.revision += 1 } }\n}\nstruct ContentView: View {\n  @StateObject private var model = TnModel()\n  var body: some View {\n    let runtime = model.runtime\n${runtimeNode(screen.root,'swift')}\n      .onAppear { do { try runtime.mount() } catch { print(error) } }\n      .onDisappear { do { try runtime.unmount() } catch { print(error) } }\n  }\n}\n` : `import SwiftUI\n\nstruct ContentView: View {\n${swiftState(screen)}\n  var body: some View {\n${swiftNode(screen.root)}\n  }\n}\n`,
+      'TransOneApp/ContentView.swift': screen.program ? `import SwiftUI\nimport Foundation\n\n${nativeRuntimeSource(screen,'swift')}\nfinal class TnModel: ObservableObject {\n  @Published var revision = 0\n  let runtime = TnRuntime()\n  init() { runtime.changed = { [weak self] in self?.revision += 1 } }\n}\nstruct ContentView: View {\n  @StateObject private var model = TnModel()\n  var body: some View {\n    let runtime = model.runtime\n${viewNode(screen.root, 'swift', true)}\n      .onAppear { do { try runtime.mount() } catch { print(error) } }\n      .onDisappear { do { try runtime.unmount() } catch { print(error) } }\n  }\n}\n` : `import SwiftUI\n\nstruct ContentView: View {\n${swiftState(screen)}\n  var body: some View {\n${viewNode(screen.root, 'swift', false)}\n  }\n}\n`,
       'TransOneApp.xcodeproj/project.pbxproj': xcodeProject(config),
       'TransOneApp/Assets.xcassets/Contents.json': '{"info":{"author":"xcode","version":1}}\n',
     };
@@ -168,8 +188,8 @@ export const ANDROID_DIALECT: NativeDialect = {
           }
         }
       }
-${runtimeNode(screen.root, 'kotlin', '      ')}`
-      : `${kotlinState(screen)}\n${kotlinNode(screen.root, '      ')}`;
+${viewNode(screen.root, 'kotlin', true, '      ')}`
+      : `${kotlinState(screen)}\n${viewNode(screen.root, 'kotlin', false, '      ')}`;
     return {
       'settings.gradle.kts': `pluginManagement {
   repositories {
@@ -237,7 +257,21 @@ dependencies {
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.*
 ${screen.program ? nativeRuntimeSource(screen, 'kotlin') : ''}
 class MainActivity : ComponentActivity() {
@@ -364,11 +398,11 @@ struct Index {
   }
 
   build() {
-${runtimeNode(screen.root, 'ark')}
+${viewNode(screen.root, 'ark', true)}
   }
 }
 `
-        : `@Entry\n@Component\nstruct Index {\n${arkState(screen)}\n  build() {\n${arkNode(screen.root)}\n  }\n}\n`,
+        : `@Entry\n@Component\nstruct Index {\n${arkState(screen)}\n  build() {\n${viewNode(screen.root, 'ark', false)}\n  }\n}\n`,
     };
   },
 };

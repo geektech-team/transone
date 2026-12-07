@@ -249,7 +249,6 @@ Errors are normalized to `RequestError` (`code` / `config` / `response` / `cause
 bun test          # run tests (Bun's test runner)
 bun run build     # build dist (ESM + .d.ts)
 bun run build:types
-bun run lint
 ```
 
 ## License

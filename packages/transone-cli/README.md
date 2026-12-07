@@ -147,7 +147,6 @@ export class MyTarget implements BuildTarget {
 bun test          # run tests
 bun run build     # build dist (CLI bundle + .d.ts)
 bun run build:types
-bun run lint
 ```
 
 ## Documentation

@@ -49,7 +49,8 @@
     "playground/chart-demo/src",
     "playground/chart-demo/transone.config.ts",
     "docs/src",
-    "docs/tsone.config.ts"
+    "docs/transone.config.ts",
+    "scripts"
   ],
   "exclude": [
     "node_modules",

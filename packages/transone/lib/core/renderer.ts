@@ -13,6 +13,7 @@ import {
   isSlotProvider,
   toChildren,
 } from './vnode';
+import { patchChildren } from './renderer/children';
 import { ElementRenderStrategy } from './renderer/element-strategy';
 export { ElementRenderStrategy } from './renderer/element-strategy';
 export type {
@@ -331,8 +332,17 @@ export class SlotRenderStrategy implements RenderStrategy<SlotProvider> {
     }
 
     if (currentNode instanceof HTMLElement) {
+      const oldChildren = this.renderedChildren.get(currentNode) ?? [];
+      const newChildren = this.resolveChildren(newVNode, context);
+      const { errors } = patchChildren(
+        currentNode,
+        oldChildren,
+        newChildren,
+        context
+      );
+      this.renderedChildren.set(currentNode, newChildren);
       currentNode.setAttribute('data-slot', newVNode.props.name);
-      this.replaceSlotChildren(currentNode, oldVNode, newVNode, context);
+      errors.throwIfAny('Removed slot children teardown failed');
     }
     return currentNode;
   }
@@ -357,59 +367,6 @@ export class SlotRenderStrategy implements RenderStrategy<SlotProvider> {
     context: RenderRuntimeContext
   ): Array<VNode | string> {
     return context.slots[vnode.props.name] ?? toChildren(vnode.children);
-  }
-
-  private replaceSlotChildren(
-    element: HTMLElement,
-    _oldVNode: SlotProvider,
-    newVNode: SlotProvider,
-    context: RenderRuntimeContext
-  ): void {
-    const oldChildren = this.renderedChildren.get(element) ?? [];
-    const newChildren = this.resolveChildren(newVNode, context);
-    const sharedLength = Math.min(oldChildren.length, newChildren.length);
-
-    // 复用已有节点逐个 patch，避免 slot 内容整体重建导致
-    // 组件实例与 DOM 元素（含焦点）丢失。
-    for (let index = 0; index < sharedLength; index += 1) {
-      const childNode = element.childNodes[index];
-      if (!childNode) {
-        element.appendChild(
-          context.renderer.mount(newChildren[index], context)
-        );
-        continue;
-      }
-      context.renderer.patch(
-        oldChildren[index],
-        newChildren[index],
-        childNode,
-        context
-      );
-    }
-
-    for (let index = sharedLength; index < newChildren.length; index += 1) {
-      element.appendChild(context.renderer.mount(newChildren[index], context));
-    }
-
-    const errors = new CleanupErrors();
-    for (
-      let index = oldChildren.length - 1;
-      index >= newChildren.length;
-      index -= 1
-    ) {
-      const childNode = element.childNodes[index];
-      if (childNode) {
-        errors.attempt(() =>
-          context.renderer.unmount(oldChildren[index], childNode, context)
-        );
-        errors.attempt(() => {
-          if (childNode.parentNode === element) element.removeChild(childNode);
-        });
-      }
-    }
-
-    this.renderedChildren.set(element, newChildren);
-    errors.throwIfAny('Removed slot children teardown failed');
   }
 
   private mountSlotChildren(
