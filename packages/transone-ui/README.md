@@ -2,17 +2,17 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-Cross-platform UI component library: **one TypeScript source** statically compiled by [`transone-cli`](https://www.npmjs.com/package/transone-cli) into Web and mini-program (WeChat / Alipay / ByteDance) native output.
+Cross-platform UI component library: **one TypeScript source** statically compiled by [`transone-cli`](https://www.npmjs.com/package/transone-cli) for Web, WeChat, Alipay, Douyin, and Xiaohongshu mini-programs.
 
-18 controlled components in five groups:
+20 controlled components in five groups.
 
-- **Basic**: `TuButton` — button with type / size / loading / plain / round variants
-- **Feedback**: `TuToast` (top / center / bottom toast), `TuModal` (confirm dialog), `TuActionSheet` (bottom action sheet)
-- **Form**: `TuCheckbox` (custom checkbox), `TuRadio` (custom radio), `TuSearchBar` (search bar), `TuInput` (input), `TuSwitch` (switch)
-- **Display**: `TuBadge` (badge, renders `max+` beyond the cap), `TuCell` (cell), `TuEmpty` (empty state), `TuTag` (tag), `TuProgress` (progress bar)
-- **Navigation**: `TuTabs` (tabs), `TuCarousel` (carousel), `TuNavbar` (navbar), `TuPopup` (top / right / bottom / left popup)
+- **General** — `TuButton`, `TuSwitch`
+- **Input** — `TuInput`, `TuCheckbox`, `TuRadio`, `TuDatePicker`, `TuDateRangePicker`
+- **Display** — `TuTag`, `TuBadge`, `TuCell` (full-width by default), `TuProgress`, `TuEmpty`
+- **Layout** — `TuSearchBar`, `TuTabs`, `TuNavbar`, `TuCarousel`
+- **Interaction** — `TuPopup`, `TuToast`, `TuModal`, `TuActionSheet`
 
-All components are **fully controlled**: state lives in the parent; interactions are reported back through custom events (`click` / `change` / `input` / `close` ...) that the parent subscribes to via `emitters`. See the docs site (`docs/` or after `npm i transone-ui`) and the `playground/ui-demo` demo for API details and usage.
+The parent owns each component's committed value and receives user actions through custom events such as `click`, `change`, `input`, and `close`, registered via `emitters`. See the docs site (`docs/` or after `npm i transone-ui`) and the `playground/ui-demo` demo for API details and usage.
 
 - Runtime: depends on `transone` (>= 0.1.2, peer dependency)
 - Package: `transone-ui` (unscoped)
@@ -125,8 +125,15 @@ Events: `close`, reports `name`.
 | `maxlength` | `number` | — | Max length |
 | `clearable` | `boolean` | `false` | Show a clear button when non-empty |
 | `size` | `small \| medium \| large` | `medium` | Size |
+| `width` | Pixel string | `100%` | Container width, e.g. `'240px'` |
 
 Events: `input` / `change` / `focus` / `blur` / `confirm`. `input` and `change` report a normalized string (Web `e.target.value` and mini-program `e.detail.value` are unified); clearing the input reports `''`.
+
+### TuDatePicker and TuDateRangePicker
+
+Both pickers accept `mode`, `value`, `placeholder`, and `disabled`. The modes and value formats are `year` (`YYYY`), `month` (`YYYY-MM`), `date` (`YYYY-MM-DD`, the default), `time` (`HH:mm`), and `datetime` (`YYYY-MM-DD HH:mm`).
+
+`TuDatePicker` takes a string and emits it through `change` on confirmation. `TuDateRangePicker` takes a `[string, string]` tuple. The user confirms the start first and then the end, which may equal the start. After both confirmations, `change` emits the complete range. Both pickers emit `cancel` when the user cancels and retain the committed value.
 
 ### TuCarousel
 

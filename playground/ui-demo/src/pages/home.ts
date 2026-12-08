@@ -21,6 +21,8 @@ import {
   TuCell,
   TuCarousel,
   TuCheckbox,
+  TuDatePicker,
+  TuDateRangePicker,
   TuEmpty,
   TuInput,
   TuModal,
@@ -48,6 +50,8 @@ interface UiDemoState {
   loading: boolean;
   progress: number;
   text: string;
+  dateValue: string;
+  dateRange: [string, string];
   tags: TagItem[];
   popupVisible: boolean;
   popupPosition: TuPopupPosition;
@@ -79,6 +83,8 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
       loading: false,
       progress: 40,
       text: '',
+      dateValue: '2026-12-08',
+      dateRange: ['2026-12-08', '2026-12-10'],
       tags: [
         { id: 1, label: '标签一' },
         { id: 2, label: '标签二' },
@@ -466,6 +472,30 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
             P({
               props: { className: 'demo-note' },
               children: [`已输入：${this.state.text || '(空)'}`],
+            }),
+          ],
+        }),
+
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['日期选择'],
+            }),
+            createComponent({
+              component: TuDatePicker,
+              props: { mode: 'date', value: this.state.dateValue },
+              emitters: { change: (value) => this.handleDateChange(value) },
+            }),
+            P({
+              props: { className: 'demo-note' },
+              children: ['日期范围'],
+            }),
+            createComponent({
+              component: TuDateRangePicker,
+              props: { mode: 'date', value: this.state.dateRange },
+              emitters: { change: (value) => this.handleDateRangeChange(value) },
             }),
           ],
         }),
@@ -1018,6 +1048,14 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
 
   protected handleDecrease(): void {
     this.state.progress -= 10;
+  }
+
+  protected handleDateChange(value: unknown): void {
+    this.state.dateValue = value as string;
+  }
+
+  protected handleDateRangeChange(value: unknown): void {
+    this.state.dateRange = value as [string, string];
   }
 
   @Bind()

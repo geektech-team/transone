@@ -23,6 +23,8 @@ export interface TuSearchBarProps {
   background?: string;
   /** 小程序键盘确认键文案（search / done 等），Web 端无效果。 */
   confirmType?: string;
+  /** 整个搜索栏的宽度，不传时铺满父容器。 */
+  width?: `${number}px`;
 }
 
 const SEARCH_BASE = 'tu-searchbar';
@@ -57,13 +59,13 @@ export class TuSearchBar extends Component<TuSearchBarProps, object> {
         border: '1px solid var(--tu-border, #ebedf0)',
         boxSizing: 'border-box',
         color: 'var(--tu-text, #323233)',
-        flex: '1',
         fontSize: '14px',
         height: '34px',
         lineHeight: '34px',
         minWidth: '0',
         outline: 'none',
         padding: '0 12px',
+        width: '100%',
       },
     });
     this.styleManager.addStyle('tu-searchbar-control-round', {
@@ -86,7 +88,7 @@ export class TuSearchBar extends Component<TuSearchBarProps, object> {
         justifyContent: 'center',
         lineHeight: '16px',
         position: 'absolute',
-        right: '26px',
+        right: '12px',
         top: '50%',
         transform: 'translateY(-50%)',
         width: '16px',
@@ -97,6 +99,7 @@ export class TuSearchBar extends Component<TuSearchBarProps, object> {
       properties: {
         display: 'inline-block',
         flex: '1',
+        minWidth: '0',
         position: 'relative',
       },
     });
@@ -124,10 +127,18 @@ export class TuSearchBar extends Component<TuSearchBarProps, object> {
         ? `${SEARCH_BASE}--square`
         : `${SEARCH_BASE}--round`;
     const cls = `${SEARCH_BASE} ${shapeCls}`;
-    return h('div', { className: cls }, [
+    const showClear = this.props.clearable !== false && !!this.props.value;
+    return h('div', {
+      className: cls,
+      style: {
+        width: this.props.width || '',
+        flexShrink: this.props.width ? '0' : '',
+      },
+    }, [
       h('div', { className: 'tu-searchbar__field' }, [
         h('input', {
           className: 'tu-searchbar__control',
+          style: { paddingRight: showClear ? '32px' : '' },
           type: 'text',
           value: this.props.value || '',
           placeholder: this.props.placeholder || '',
@@ -147,7 +158,7 @@ export class TuSearchBar extends Component<TuSearchBarProps, object> {
           ['×'],
           { click: () => this.onClear() },
           undefined,
-          { show: this.props.clearable !== false && !!this.props.value }
+          { show: showClear }
         ),
       ]),
       h(

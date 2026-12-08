@@ -28,6 +28,8 @@ import {
   uiThemePage,
   uiButtonPage,
   uiSwitchPage,
+  uiDatePickerPage,
+  uiDateRangePickerPage,
   uiTagPage,
   uiProgressPage,
   uiInputPage,
@@ -64,13 +66,14 @@ import {
   targetsPage,
   roadmapPage,
 } from './project';
+export { uiComponentGroups } from './transone-ui-modules';
 
 /**
  * 全部文档页。
  *
  * - transone（/）：核心框架 —— 快速开始、核心概念、六个模块、API 概览
  * - transone-cli（/cli/）：多端编译器 —— 快速开始、命令、配置、目标端、构建、API
- * - transone-ui（/ui/）：UI 组件库 —— 快速上手、主题定制、17 个组件
+ * - transone-ui（/ui/）：UI 组件库 —— 快速上手、主题定制、五类组件
  * - transone-chart（/chart/）：图表库 —— 快速开始、架构、七种图表文档、跨端集成
  * - 项目（/project/）：定位与设计、目标端矩阵、路线图
  */
@@ -100,21 +103,23 @@ export const docsPages: DocPage[] = [
   uiThemePage,
   uiButtonPage,
   uiSwitchPage,
-  uiTagPage,
-  uiProgressPage,
   uiInputPage,
+  uiCheckboxPage,
+  uiRadioPage,
+  uiDatePickerPage,
+  uiDateRangePickerPage,
+  uiTagPage,
+  uiBadgePage,
+  uiCellPage,
+  uiProgressPage,
+  uiEmptyPage,
+  uiSearchBarPage,
+  uiTabsPage,
+  uiNavbarPage,
   uiPopupPage,
   uiToastPage,
   uiModalPage,
   uiActionSheetPage,
-  uiCheckboxPage,
-  uiRadioPage,
-  uiSearchBarPage,
-  uiBadgePage,
-  uiCellPage,
-  uiEmptyPage,
-  uiTabsPage,
-  uiNavbarPage,
   // ---- transone-chart 图表库（父菜单 /chart/）----
   chartLandingPage,
   chartGettingStartedPage,

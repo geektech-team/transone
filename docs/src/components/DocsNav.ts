@@ -5,6 +5,7 @@ import {
   SECTION_TITLES,
   findPage,
   pagesOfSection,
+  uiComponentGroups,
 } from '../content';
 
 /**
@@ -25,13 +26,25 @@ export class DocsNav extends Component<{ currentPath: string }, object> {
 
   protected render(): VNode {
     const currentPage = findPage(this.props.currentPath);
-    const section = currentPage?.section;
-    if (!section) {
+    if (!currentPage) {
       return { tag: 'nav', props: { className: 'doc-sidebar' }, children: [] };
     }
 
-    const pages = pagesOfSection(section);
+    const { section } = currentPage;
     const landingPath = SECTION_PATHS[section];
+    const groups = section === 'ui' ? uiComponentGroups : [];
+    const groupedPaths = new Set(groups.flatMap(({ items }) => items.map(({ href }) => href)));
+    const pages = pagesOfSection(section).filter(
+      ({ path }) => path !== landingPath && !groupedPaths.has(path)
+    );
+    const navLink = (path: string, title: string): VNode => ({
+      tag: 'a',
+      props: {
+        href: withDocBasePath(path),
+        className: path === currentPage.path ? 'doc-nav-link active' : 'doc-nav-link',
+      },
+      children: [title],
+    });
 
     return {
       tag: 'nav',
@@ -49,21 +62,14 @@ export class DocsNav extends Component<{ currentPath: string }, object> {
               },
               children: [SECTION_TITLES[section]],
             },
-            ...pages
-              .filter((page) => page.path !== landingPath)
-              .map((page) => {
-                const isActive = page.path === this.props.currentPath;
-                return {
-                  tag: 'a',
-                  props: {
-                    href: withDocBasePath(page.path),
-                    className: isActive
-                      ? 'doc-nav-link active'
-                      : 'doc-nav-link',
-                  },
-                  children: [page.title],
-                };
-              }),
+            ...pages.map(({ path, title }) => navLink(path, title)),
+            ...groups.map(({ title, items }): VNode => ({
+              tag: 'div',
+              children: [
+                { tag: 'h2', props: { className: 'doc-nav-group' }, children: [title] },
+                ...items.map(({ href, title: itemTitle }) => navLink(href, itemTitle)),
+              ],
+            })),
           ],
         },
       ],

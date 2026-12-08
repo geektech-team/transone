@@ -185,6 +185,25 @@ describe('TuProgress', () => {
 });
 
 describe('TuInput', () => {
+  it('默认铺满宽度，设置或移除 px 宽度时更新容器', () => {
+    const inputComp = new TuInput({});
+    const { container, dispose } = mount(inputComp);
+    disposers.push(dispose);
+    const root = container.firstElementChild as HTMLElement;
+    expect(document.head.textContent).toMatch(/\.tu-input\s*\{[^}]*\swidth:\s*100%;/);
+    expect(root.style.width).toBe('');
+
+    inputComp.setProps({ width: '240px' });
+    flushSync();
+    expect(root.style.width).toBe('240px');
+    expect(root.style.flexShrink).toBe('0');
+
+    inputComp.setProps({ width: undefined });
+    flushSync();
+    expect(root.style.width).toBe('');
+    expect(root.style.flexShrink).toBe('');
+  });
+
   it('input 事件回传 Web 端 e.target.value', () => {
     const inputComp = new TuInput({ value: '初始' });
     const { container, dispose } = mount(inputComp);

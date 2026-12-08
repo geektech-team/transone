@@ -264,6 +264,25 @@ describe('TuRadio', () => {
 });
 
 describe('TuSearchBar', () => {
+  it('默认铺满宽度，设置或移除 px 宽度时更新整个搜索栏', () => {
+    const search = new TuSearchBar({ showCancel: true });
+    const { container, dispose } = mount(search);
+    disposers.push(dispose);
+    const root = container.firstElementChild as HTMLElement;
+    expect(document.head.textContent).toMatch(/\.tu-searchbar\s*\{[^}]*\swidth:\s*100%;/);
+    expect(root.style.width).toBe('');
+
+    search.setProps({ width: '240px' });
+    flushSync();
+    expect(root.style.width).toBe('240px');
+    expect(root.style.flexShrink).toBe('0');
+
+    search.setProps({ width: undefined });
+    flushSync();
+    expect(root.style.width).toBe('');
+    expect(root.style.flexShrink).toBe('');
+  });
+
   it('input 事件回传新值', () => {
     const search = new TuSearchBar({ value: '' });
     const { container, dispose } = mount(search);
@@ -342,6 +361,15 @@ describe('TuBadge', () => {
 });
 
 describe('TuCell', () => {
+  it('默认占据整行宽度，作为 Flex 子元素时不收缩', () => {
+    const { dispose } = mount(new TuCell({ title: '单元格' }));
+    disposers.push(dispose);
+    const rootStyle = document.head.textContent?.match(/\.tu-cell\s*\{([^}]*)\}/)?.[1];
+
+    expect(rootStyle).toContain('width: 100%;');
+    expect(rootStyle).toContain('flex-shrink: 0;');
+  });
+
   it('渲染标题/说明/右侧值；required 与 isLink 按需显示', () => {
     const cell = new TuCell({ title: '单元格', label: '说明文字', value: '内容', required: true, isLink: true });
     const { container, dispose } = mount(cell);

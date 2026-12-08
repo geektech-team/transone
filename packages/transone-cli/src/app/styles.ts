@@ -97,6 +97,7 @@ export function nativeStyleValue(
     case 'width':
     case 'height':
     case 'borderRadius': {
+      if (key === 'width' && value === '100%') return value;
       const size =
         typeof value === 'string' && /^\d+(\.\d+)?px$/.test(value)
           ? Number.parseFloat(value)
@@ -104,7 +105,9 @@ export function nativeStyleValue(
       if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
         return size;
       }
-      throw nativeErrorAt(node, `样式 ${key} 只支持非负有限数字或 px`);
+      const supported =
+        key === 'width' ? '非负有限数字、px 或 100%' : '非负有限数字或 px';
+      throw nativeErrorAt(node, `样式 ${key} 只支持${supported}`);
     }
     default:
       throw nativeErrorAt(node, `不支持的原生样式属性: ${key}`);

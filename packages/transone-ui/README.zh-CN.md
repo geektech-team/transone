@@ -2,16 +2,17 @@
 
 **简体中文** · [English](./README.md)
 
-跨端 UI 组件库：**一份 TypeScript 源码**，经 [transone-cli](https://www.npmjs.com/package/transone-cli) 静态编译为 Web 与小程序（微信 / 阿里 / 字节）原生产物。
+跨端 UI 组件库使用 **一份 TypeScript 源码**，经 [transone-cli](https://www.npmjs.com/package/transone-cli) 构建为 Web、微信、支付宝、抖音和小红书小程序产物。
 
-组件（18 个，四类）：
+20 个组件按用途分为五类。
 
-- **反馈**：`TuToast`（top / center / bottom 轻提示）、`TuModal`（确认弹窗）、`TuActionSheet`（底部动作面板）
-- **表单**：`TuCheckbox`（自绘复选框）、`TuRadio`（自绘单选框）、`TuSearchBar`（搜索栏）、`TuInput`（输入框）、`TuSwitch`（开关）
-- **展示**：`TuBadge`（徽标，超 max 显示 max+）、`TuCell`（单元格）、`TuEmpty`（空状态）、`TuTag`（标签）、`TuProgress`（进度条）
-- **导航**：`TuTabs`（标签页）、`TuCarousel`（走马灯）、`TuNavbar`（导航栏）、`TuPopup`（top / right / bottom / left 四向弹出）
+- **通用** — `TuButton` 按钮、`TuSwitch` 开关
+- **输入** — `TuInput` 输入框、`TuCheckbox` 复选框、`TuRadio` 单选框、`TuDatePicker` 时间选择器、`TuDateRangePicker` 时间范围选择器
+- **展示** — `TuTag` 标签、`TuBadge` 徽标、`TuCell` 单元格（默认铺满整行）、`TuProgress` 进度条、`TuEmpty` 空状态
+- **布局** — `TuSearchBar` 搜索栏、`TuTabs` 标签页、`TuNavbar` 导航栏、`TuCarousel` 走马灯
+- **交互** — `TuPopup` 弹出层、`TuToast` 轻提示、`TuModal` 确认弹窗、`TuActionSheet` 动作面板
 
-全部组件为受控组件，API 与用法见 docs 站（`docs/` 或 `npm i transone-ui` 后查看）与 `playground/ui-demo` 演示。
+组件的业务值由父级维护，交互通过自定义事件回传。API 与用法见 docs 站（`docs/` 或 `npm i transone-ui` 后查看）与 `playground/ui-demo` 演示。
 
 - 运行时：依赖 `transone`（>= 0.1.2，peerDependency）
 - 包名：`transone-ui`（无 scope）
@@ -60,7 +61,7 @@ class MyPage extends Component {
 }
 ```
 
-> 组件全部为**受控组件**：状态由父级维护，交互通过 `click` / `change` / `input` / `close` 等自定义事件回传，父级用 `emitters` 订阅。
+> 组件采用**受控数据流**。父级维护业务值，并使用 `emitters` 接收 `click`、`change`、`input` 和 `close` 等自定义事件。
 
 ## 组件 API
 
@@ -126,8 +127,15 @@ class MyPage extends Component {
 | `maxlength` | `number` | — | 最大长度 |
 | `clearable` | `boolean` | `false` | 非空时显示清空按钮 |
 | `size` | `small \| medium \| large` | `medium` | 尺寸 |
+| `width` | 像素字符串 | `100%` | 容器宽度，例如 `'240px'` |
 
 事件：`input` / `change` / `focus` / `blur` / `confirm`。`input` 与 `change` 回传字符串值（已归一化 Web 的 `e.target.value` 与小程序 `e.detail.value`）；点击清空按钮回传 `''`。
+
+### TuDatePicker 和 TuDateRangePicker
+
+两个组件均支持 `mode`、`value`、`placeholder` 和 `disabled`。模式与值格式分别为 `year`（`YYYY`）、`month`（`YYYY-MM`）、`date`（默认，`YYYY-MM-DD`）、`time`（`HH:mm`）和 `datetime`（`YYYY-MM-DD HH:mm`）。
+
+`TuDatePicker` 的受控值为字符串，确认后通过 `change` 回传。`TuDateRangePicker` 的受控值为 `[string, string]`。用户先确认开始值，再确认结束值，结束值可以等于开始值。完成后通过 `change` 回传完整范围。取消时触发 `cancel` 并保留已确认的值。
 
 ### TuCarousel
 

@@ -217,6 +217,16 @@ export const docsStyles: StyleSheet = [
     },
   },
   {
+    selector: '.doc-nav-group',
+    properties: {
+      color: TEXT,
+      fontSize: '0.84rem',
+      fontWeight: 700,
+      margin: '12px 0 4px',
+      padding: '0 12px',
+    },
+  },
+  {
     selector: '.doc-nav-link',
     properties: {
       display: 'block',

@@ -19,6 +19,8 @@ export interface TuInputProps {
   clearable?: boolean;
   /** 尺寸：small / medium / large，默认 medium。 */
   size?: TuInputSize;
+  /** 容器宽度，不传时铺满父容器。 */
+  width?: `${number}px`;
 }
 
 export type TuInputSize = 'small' | 'medium' | 'large';
@@ -27,7 +29,7 @@ const INPUT_BASE = 'tu-input';
 
 /**
  * TuInput 输入框：受控 value + placeholder / type / disabled / readonly /
- * maxlength / clearable / size。输入、变更、聚焦、失焦、回车通过同名
+ * maxlength / clearable / size / width。输入、变更、聚焦、失焦、回车通过同名
  * 自定义事件回传（input 事件携带新值字符串）。
  *
  * 双端差异已封装：Web 从 e.target.value 取值，小程序从 e.detail.value 取值，
@@ -50,6 +52,7 @@ export class TuInput extends Component<TuInputProps, object> {
         display: 'flex',
         padding: '0 12px',
         transition: 'border-color 0.2s ease',
+        width: '100%',
       },
     });
     this.styleManager.addStyle('tu-input-small', {
@@ -87,6 +90,7 @@ export class TuInput extends Component<TuInputProps, object> {
         fontSize: '16px',
         height: '100%',
         minHeight: 'inherit',
+        minWidth: '0',
         outline: 'none',
         padding: '10px 0',
         width: '100%',
@@ -112,7 +116,13 @@ export class TuInput extends Component<TuInputProps, object> {
     const cls = `${INPUT_BASE} ${INPUT_BASE}--${this.props.size || 'medium'}${this.props.disabled ? ` ${INPUT_BASE}--disabled` : ''}`;
     return h(
       'div',
-      { className: cls },
+      {
+        className: cls,
+        style: {
+          width: this.props.width || '',
+          flexShrink: this.props.width ? '0' : '',
+        },
+      },
       [
         h('input', {
           className: 'tu-input__control',

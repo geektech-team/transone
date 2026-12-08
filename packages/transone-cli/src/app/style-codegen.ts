@@ -39,8 +39,15 @@ function swiftBox(style: NativeStyle, alignText = false): string {
   let output = '';
   if (style.padding !== undefined) output += `.padding(${style.padding})`;
   const frame: string[] = [];
-  if (style.width !== undefined) frame.push(`width: ${style.width}`);
-  if (style.height !== undefined) frame.push(`height: ${style.height}`);
+  const fillsWidth = style.width === '100%';
+  // Use the available width even when a fixed-width child is wider.
+  if (fillsWidth) frame.push('minWidth: 0', 'maxWidth: .infinity');
+  else if (style.width !== undefined) frame.push(`width: ${style.width}`);
+  if (style.height !== undefined) {
+    const height = `height: ${style.height}`;
+    if (fillsWidth) output += `.frame(${height})`;
+    else frame.push(height);
+  }
   if (alignText && style.width !== undefined && style.textAlign) {
     frame.push(`alignment: .${SWIFT_ALIGNMENT[alignment(style.textAlign)]}`);
   }
@@ -79,7 +86,8 @@ function kotlinBox(style: NativeStyle, button = false): string | undefined {
   // Compose applies the first layout modifier on the outside.
   const parts: string[] = [];
   if (style.margin !== undefined) parts.push(`padding(${style.margin}.dp)`);
-  if (style.width !== undefined) parts.push(`width(${style.width}.dp)`);
+  if (style.width === '100%') parts.push('fillMaxWidth()');
+  else if (style.width !== undefined) parts.push(`width(${style.width}.dp)`);
   if (style.height !== undefined) parts.push(`height(${style.height}.dp)`);
   if (!button) {
     if (style.borderRadius !== undefined)
@@ -116,7 +124,12 @@ function arkBox(style: NativeStyle): string {
   if (style.backgroundColor !== undefined)
     output += `.backgroundColor(${color(style.backgroundColor, 'ark')})`;
   if (style.padding !== undefined) output += `.padding(${style.padding})`;
-  if (style.width !== undefined) output += `.width(${style.width})`;
+  // ArkUI resolves percentage widths against the parent's content width before margins.
+  if (style.width === '100%' && style.margin) {
+    output += `.width("calc(100% - ${2 * style.margin}vp)")`;
+  } else if (style.width !== undefined) {
+    output += `.width(${JSON.stringify(style.width)})`;
+  }
   if (style.height !== undefined) output += `.height(${style.height})`;
   if (style.borderRadius !== undefined)
     output += `.borderRadius(${style.borderRadius}).clip(true)`;

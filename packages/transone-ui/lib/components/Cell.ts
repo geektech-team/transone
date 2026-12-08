@@ -26,7 +26,7 @@ export interface TuCellProps {
 const CELL_BASE = 'tu-cell';
 
 /**
- * TuCell 单元格：标题 / 说明 / 右侧值 / 箭头。
+ * TuCell 单元格：默认占满一行，包含标题 / 说明 / 右侧值 / 箭头。
  * 点击触发 `click` 事件（禁用时不触发）。
  * 箭头由 CSS 边框旋转绘制，跨端一致。
  */
@@ -43,6 +43,7 @@ export class TuCell extends Component<TuCellProps, object> {
         background: '#ffffff',
         boxSizing: 'border-box',
         display: 'flex',
+        flexShrink: '0',
         fontSize: '14px',
         minHeight: '48px',
         padding: '10px 16px',

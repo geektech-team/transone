@@ -10,6 +10,7 @@ import { DemoModal } from './modal';
 import { DemoActionSheet } from './action-sheet';
 import { DemoCheckbox } from './checkbox';
 import { DemoRadio } from './radio';
+import { DemoDatePicker, DemoDateRangePicker } from './date-picker';
 import { DemoSearchBar } from './search-bar';
 import { DemoBadge } from './badge';
 import { DemoCell } from './cell';
@@ -27,7 +28,7 @@ import { DemoChartScatter } from './chart-scatter';
 /**
  * Live demo 注册表：docs 组件页的 demo(id) 块据此解析出宿主组件。
  * key 与组件页 path 的末段一致（button、switch、tag、progress、input、
- * popup、toast、modal、action-sheet、checkbox、radio、search-bar、
+ * popup、toast、modal、action-sheet、checkbox、radio、date-picker、date-range-picker、search-bar、
  * badge、cell、empty、tabs、navbar），以及 transone-chart 图表
  * demo（chart-line、chart-bar、chart-pie、chart-radar、chart-funnel、chart-gauge、chart-scatter）。
  */
@@ -43,6 +44,8 @@ export const demoRegistry: Record<string, AnyComponentConstructor> = {
   'action-sheet': DemoActionSheet,
   checkbox: DemoCheckbox,
   radio: DemoRadio,
+  'date-picker': DemoDatePicker,
+  'date-range-picker': DemoDateRangePicker,
   'search-bar': DemoSearchBar,
   badge: DemoBadge,
   cell: DemoCell,

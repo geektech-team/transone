@@ -11,32 +11,81 @@ import {
   linkGrid,
   paragraph,
   strong,
+  table,
   ul,
   type DocPage,
+  type LinkGridItem,
 } from './types';
 
 /**
  * transone-ui 子包文档（ui 分区父菜单 /ui/）：
- * 落地页 + 快速上手 + 主题定制 + 17 个组件各一页。
+ * 落地页、快速上手、主题定制和按用途分组的组件文档。
  * 组件属性 / 事件均以 packages/transone-ui/lib/components 源码为准。
  */
 
 const GITHUB_UI_URL = 'https://github.com/geektech-team/transone/tree/main/packages/transone-ui';
 const NPM_UI_URL = 'https://www.npmjs.com/package/transone-ui';
 
+export const uiComponentGroups: { title: string; items: LinkGridItem[] }[] = [
+  {
+    title: '通用',
+    items: [
+      { title: 'TuButton 按钮', description: '支持多种样式、尺寸、加载态和块级布局。', href: '/ui/button' },
+      { title: 'TuSwitch 开关', description: '切换开启和关闭状态。', href: '/ui/switch' },
+    ],
+  },
+  {
+    title: '输入',
+    items: [
+      { title: 'TuInput 输入框', description: '支持文本、密码、数字与一键清空。', href: '/ui/input' },
+      { title: 'TuCheckbox 复选框', description: '支持圆角和直角外观。', href: '/ui/checkbox' },
+      { title: 'TuRadio 单选框', description: '用于单选场景。', href: '/ui/radio' },
+      { title: 'TuDatePicker 时间选择器', description: '选择年份、月份、日期、时间或日期时间。', href: '/ui/date-picker' },
+      { title: 'TuDateRangePicker 时间范围选择器', description: '先确认开始值，再确认结束值。', href: '/ui/date-range-picker' },
+    ],
+  },
+  {
+    title: '展示',
+    items: [
+      { title: 'TuTag 标签', description: '支持多种外观及关闭操作。', href: '/ui/tag' },
+      { title: 'TuBadge 徽标', description: '支持数字、文本与圆点。', href: '/ui/badge' },
+      { title: 'TuCell 单元格', description: '默认铺满整行，展示标题、说明和右侧值。', href: '/ui/cell' },
+      { title: 'TuProgress 进度条', description: '支持进度动画及内外部百分比文案。', href: '/ui/progress' },
+      { title: 'TuEmpty 空状态', description: '支持占位图形、主副文案和操作插槽。', href: '/ui/empty' },
+    ],
+  },
+  {
+    title: '布局',
+    items: [
+      { title: 'TuSearchBar 搜索栏', description: '支持搜索、清空与取消。', href: '/ui/search-bar' },
+      { title: 'TuTabs 标签页', description: '横向选项导航，可均分宽度。', href: '/ui/tabs' },
+      { title: 'TuNavbar 导航栏', description: '支持左右操作、居中标题和吸顶。', href: '/ui/navbar' },
+    ],
+  },
+  {
+    title: '交互',
+    items: [
+      { title: 'TuPopup 弹出层', description: '支持从四个方向滑入和滑出。', href: '/ui/popup' },
+      { title: 'TuToast 轻提示', description: '支持顶部、居中和底部提示。', href: '/ui/toast' },
+      { title: 'TuModal 确认弹窗', description: '支持确认、取消及关闭。', href: '/ui/modal' },
+      { title: 'TuActionSheet 动作面板', description: '在底部显示可选择的动作列表。', href: '/ui/action-sheet' },
+    ],
+  },
+];
+
 // ---- 落地页（父菜单 transone-ui，路径 /ui/）----
 
 export const uiLandingPage: DocPage = {
   path: '/ui',
   title: 'transone-ui 跨端 UI 组件库',
-  description: '一份 TypeScript 源码，经 transone-cli 静态编译为 Web 与小程序（微信 / 阿里 / 字节）原生产物的跨端组件库，共 17 个受控组件。',
+  description: '面向 Web 和小程序的跨端 UI 组件库，包含通用、输入、展示、布局和交互五类组件。',
   section: 'ui',
   order: -1,
   body: [
     hero(
-      '跨端 UI 组件库 · 17 个受控组件',
+      '跨端 UI 组件库',
       '一份 TypeScript 源码，多端原生 UI',
-      'transone-ui 基于 transone 的组件模型：组件全部为受控组件，状态由父级维护、交互通过自定义事件回传；一份源码经 transone-cli 静态编译为 Web 与微信 / 阿里 / 字节小程序原生产物。',
+      '父级维护组件的业务值，组件通过自定义事件回传用户操作。一份源码可构建为 Web、微信、支付宝、抖音和小红书小程序产物。',
       [
         { label: '快速上手', href: '/ui/getting-started', primary: true },
         { label: '主题定制', href: '/ui/theme' },
@@ -45,8 +94,8 @@ export const uiLandingPage: DocPage = {
     ),
     featureGrid([
       {
-        title: '全部受控',
-        description: '状态由父级维护，click / change / input 等自定义事件回传，双端数据流一致。',
+        title: '受控数据流',
+        description: '父级维护业务值，通过 click、change 或 input 等事件接收用户操作。',
       },
       {
         title: '零依赖自绘',
@@ -74,26 +123,8 @@ export const uiLandingPage: DocPage = {
         href: '/ui/theme',
       },
     ]),
-    heading(2, '组件（17）'),
-    linkGrid([
-      { title: 'TuButton 按钮', description: 'type / size / disabled / loading / block / plain / round。', href: '/ui/button' },
-      { title: 'TuSwitch 开关', description: '自绘轨道 + 滑块，change 回传布尔值。', href: '/ui/switch' },
-      { title: 'TuTag 标签', description: 'type / plain / round / closable，close 回传 name。', href: '/ui/tag' },
-      { title: 'TuBadge 徽标', description: '数字 / 文本 / 红点，超 max 显示 max+。', href: '/ui/badge' },
-      { title: 'TuInput 输入框', description: '受控 value + 双端事件归一化，clearable。', href: '/ui/input' },
-      { title: 'TuCheckbox 复选框', description: '自绘方框 + 对勾，round / square。', href: '/ui/checkbox' },
-      { title: 'TuRadio 单选框', description: '自绘圆形 + 圆心点。', href: '/ui/radio' },
-      { title: 'TuSearchBar 搜索栏', description: '输入 + 清空 + 取消，search / clear / cancel。', href: '/ui/search-bar' },
-      { title: 'TuPopup 弹出层', description: 'top / right / bottom / left 四向滑入滑出。', href: '/ui/popup' },
-      { title: 'TuToast 轻提示', description: 'top / center / bottom，父级控制时长。', href: '/ui/toast' },
-      { title: 'TuModal 确认弹窗', description: '居中面板 + 遮罩，confirm / cancel / close。', href: '/ui/modal' },
-      { title: 'TuActionSheet 动作面板', description: '底部选项列表 + 取消，select 回传索引。', href: '/ui/action-sheet' },
-      { title: 'TuTabs 标签页', description: '选项条 + 指示线，equal 均分，change 回传索引。', href: '/ui/tabs' },
-      { title: 'TuNavbar 导航栏', description: '左箭头 / 文案、居中标题、右文案，吸顶。', href: '/ui/navbar' },
-      { title: 'TuCell 单元格', description: '标题 / 说明 / 值 / 箭头 / 必填标记。', href: '/ui/cell' },
-      { title: 'TuProgress 进度条', description: '0.3s 过渡，textInside / showText。', href: '/ui/progress' },
-      { title: 'TuEmpty 空状态', description: '图形占位 + 主副文案 + 操作插槽。', href: '/ui/empty' },
-    ]),
+    heading(2, '组件'),
+    ...uiComponentGroups.flatMap(({ title, items }) => [heading(3, title), linkGrid(items)]),
     callout(
       'info',
       [
@@ -120,9 +151,9 @@ export const uiGettingStartedPage: DocPage = {
     codeBlock('bash', `bun add transone-ui`),
     heading(2, '受控组件用法'),
     paragraph(
-      '组件全部为',
-      strong('受控组件'),
-      '：状态由父级维护，交互通过 ',
+      '组件采用',
+      strong('受控数据流'),
+      '。业务值由父级维护，交互通过 ',
       inlineCode('click'),
       ' / ',
       inlineCode('change'),
@@ -187,7 +218,7 @@ class MyPage extends Component<
   }
 }`
     ),
-    paragraph('全部组件与属性 / 事件见', link('组件列表', '/ui'), '下的 17 个组件页。'),
+    paragraph('在', link('组件列表', '/ui'), '中按分类查找组件属性、事件和示例。'),
     heading(2, '跨端注意'),
     ul([
       [
@@ -450,7 +481,7 @@ export const uiTagPage: DocPage = {
   title: 'TuTag 标签',
   description: 'type / plain / round / closable，内容走插槽，close 事件回传 name 标识。',
   section: 'ui',
-  order: 5,
+  order: 10,
   body: [
     heading(1, 'TuTag'),
     paragraph(
@@ -489,7 +520,7 @@ export const uiBadgePage: DocPage = {
   title: 'TuBadge 徽标',
   description: '数字 / 文本胶囊或红点，数字超过 max 自动显示 max+。',
   section: 'ui',
-  order: 6,
+  order: 11,
   body: [
     heading(1, 'TuBadge'),
     paragraph(
@@ -533,7 +564,7 @@ export const uiInputPage: DocPage = {
   title: 'TuInput 输入框',
   description: '受控 value + placeholder / type / disabled / readonly / maxlength / clearable / size，双端事件归一化。',
   section: 'ui',
-  order: 7,
+  order: 5,
   body: [
     heading(1, 'TuInput'),
     paragraph(
@@ -552,6 +583,7 @@ export const uiInputPage: DocPage = {
       { name: 'maxlength', type: 'number', description: '最大长度，不传则不限。' },
       { name: 'clearable', type: 'boolean', description: '可一键清空：有值时显示 × 按钮，点击回传空串。' },
       { name: 'size', type: 'small | medium | large', description: '尺寸，默认 medium。' },
+      { name: 'width', type: '像素字符串', description: "默认铺满父容器，可设为 '240px'。" },
     ]),
     paragraph(
       '事件：',
@@ -589,7 +621,7 @@ export const uiCheckboxPage: DocPage = {
   title: 'TuCheckbox 复选框',
   description: '自绘方框 + CSS 对勾，round / square 两种形状，change 事件回传布尔值。',
   section: 'ui',
-  order: 8,
+  order: 6,
   body: [
     heading(1, 'TuCheckbox'),
     paragraph(
@@ -626,7 +658,7 @@ export const uiRadioPage: DocPage = {
   title: 'TuRadio 单选框',
   description: '自绘圆形 + 圆心点，不依赖原生 radio，change 事件回传布尔值。',
   section: 'ui',
-  order: 9,
+  order: 7,
   body: [
     heading(1, 'TuRadio'),
     paragraph(
@@ -655,6 +687,87 @@ export const uiRadioPage: DocPage = {
   ],
 };
 
+// ---- 时间选择器 ----
+
+const datePickerModes = 'year | month | date | time | datetime';
+const datePickerFormats = [
+  ['year', '年份', 'YYYY', '2026'],
+  ['month', '月份', 'YYYY-MM', '2026-12'],
+  ['date', '日期', 'YYYY-MM-DD', '2026-12-08'],
+  ['time', '时间', 'HH:mm', '09:30'],
+  ['datetime', '日期时间', 'YYYY-MM-DD HH:mm', '2026-12-08 09:30'],
+];
+
+export const uiDatePickerPage: DocPage = {
+  path: '/ui/date-picker',
+  title: 'TuDatePicker 时间选择器',
+  description: '选择年份、月份、日期、时间或日期时间，确认后回传格式化字符串。',
+  section: 'ui',
+  order: 8,
+  body: [
+    heading(1, 'TuDatePicker'),
+    paragraph('使用 ', inlineCode('mode'), ' 设置选择粒度。确认后，父组件可通过 ', inlineCode('change'), ' 更新受控值。'),
+    heading(2, '选择模式'),
+    table(['模式', '选择内容', '值格式', '示例'], datePickerFormats),
+    paragraph('年份可在 1900 至 2100 年之间选择。打开时显示当前值，未设置时使用本地当前日期和时间。点击面板上的年、月、日、时、分可切换要修改的字段。'),
+    apiTable('属性', [
+      { name: 'mode', type: datePickerModes, description: '选择粒度，默认 date。' },
+      { name: 'value', type: 'string', description: '受控值，格式与 mode 一致。' },
+      { name: 'placeholder', type: 'string', description: '未选择时的占位文案。' },
+      { name: 'disabled', type: 'boolean', description: '禁用选择。' },
+    ]),
+    apiTable('事件', [
+      { name: 'change', type: '(value: string) => void', description: '确认选择时回传格式化的值。' },
+      { name: 'cancel', type: '() => void', description: '取消选择时触发，保留已确认的值。' },
+    ]),
+    demo('date-picker'),
+    heading(2, '实例'),
+    codeBlock(
+      'ts',
+      `createComponent({
+  component: TuDatePicker,
+  props: { mode: 'month', value: this.state.month },
+  emitters: { change: (month) => this.handleMonthChange(month) },
+})`
+    ),
+  ],
+};
+
+export const uiDateRangePickerPage: DocPage = {
+  path: '/ui/date-range-picker',
+  title: 'TuDateRangePicker 时间范围选择器',
+  description: '按开始和结束两步选择时间范围，完成后回传有序值。',
+  section: 'ui',
+  order: 9,
+  body: [
+    heading(1, 'TuDateRangePicker'),
+    paragraph('选择左侧的开始值，点「下一步」进入右侧的结束值。选择结束值时，可以点「上一步」修改开始值。结束值可以等于或晚于开始值。'),
+    paragraph('两项都确认后触发 ', inlineCode('change'), '，回传 ', inlineCode('[开始值, 结束值]'), '。中途取消会保留上一次确认的范围。'),
+    paragraph('支持与 ', link('TuDatePicker', '/ui/date-picker'), ' 相同的选择模式及值格式。'),
+    paragraph('单独选择时间时，起止值按同一天的时分排序。跨天范围使用 ', inlineCode('datetime'), ' 模式。'),
+    apiTable('属性', [
+      { name: 'mode', type: datePickerModes, description: '起止值的选择粒度，默认 date。' },
+      { name: 'value', type: '[string, string]', description: '受控范围，依次为开始值和结束值。' },
+      { name: 'placeholder', type: 'string', description: '未选择时的占位文案。' },
+      { name: 'disabled', type: 'boolean', description: '禁用选择。' },
+    ]),
+    apiTable('事件', [
+      { name: 'change', type: '(value: [string, string]) => void', description: '确认结束值后回传完整范围。' },
+      { name: 'cancel', type: '() => void', description: '取消任一步时触发。' },
+    ]),
+    demo('date-range-picker'),
+    heading(2, '实例'),
+    codeBlock(
+      'ts',
+      `createComponent({
+  component: TuDateRangePicker,
+  props: { mode: 'date', value: this.state.period },
+  emitters: { change: (period) => this.handlePeriodChange(period) },
+})`
+    ),
+  ],
+};
+
 // ---- TuSearchBar ----
 
 export const uiSearchBarPage: DocPage = {
@@ -662,7 +775,7 @@ export const uiSearchBarPage: DocPage = {
   title: 'TuSearchBar 搜索栏',
   description: '输入 + 清空 + 可选取消按钮，input / change / search / clear / cancel / focus / blur 事件。',
   section: 'ui',
-  order: 10,
+  order: 15,
   body: [
     heading(1, 'TuSearchBar'),
     paragraph(
@@ -682,6 +795,7 @@ export const uiSearchBarPage: DocPage = {
       { name: 'cancelText', type: 'string', description: '取消按钮文案，默认「取消」。' },
       { name: 'clearable', type: 'boolean', description: '非空时显示清空按钮，默认 true。' },
       { name: 'background', type: 'string', description: '背景色，默认浅灰。' },
+      { name: 'width', type: '像素字符串', description: "整个搜索栏的宽度。默认铺满父容器，可设为 '240px'。" },
     ]),
     paragraph(
       '事件：',
@@ -725,7 +839,7 @@ export const uiPopupPage: DocPage = {
   title: 'TuPopup 弹出层',
   description: 'top / right / bottom / left 四向滑入滑出，mask / maskClosable / round，close 事件。',
   section: 'ui',
-  order: 11,
+  order: 18,
   body: [
     heading(1, 'TuPopup'),
     paragraph(
@@ -776,7 +890,7 @@ export const uiToastPage: DocPage = {
   title: 'TuToast 轻提示',
   description: '深色半透明胶囊，top / center / bottom 三位置，自动关闭由父级定时。',
   section: 'ui',
-  order: 12,
+  order: 19,
   body: [
     heading(1, 'TuToast'),
     paragraph(
@@ -816,7 +930,7 @@ export const uiModalPage: DocPage = {
   title: 'TuModal 确认弹窗',
   description: '居中面板 + 遮罩，confirm / cancel / close 事件，confirmLoading / showCancel / maskClosable。',
   section: 'ui',
-  order: 13,
+  order: 20,
   body: [
     heading(1, 'TuModal'),
     paragraph(
@@ -877,7 +991,7 @@ export const uiActionSheetPage: DocPage = {
   title: 'TuActionSheet 动作面板',
   description: '底部选项列表 + 取消按钮，select 回传索引，cancel 由取消 / 遮罩触发。',
   section: 'ui',
-  order: 14,
+  order: 21,
   body: [
     heading(1, 'TuActionSheet'),
     paragraph(
@@ -931,7 +1045,7 @@ export const uiTabsPage: DocPage = {
   title: 'TuTabs 标签页',
   description: '横向选项条 + 底部指示线，equal 均分等宽，change 事件回传索引。',
   section: 'ui',
-  order: 15,
+  order: 16,
   body: [
     heading(1, 'TuTabs'),
     paragraph(
@@ -980,7 +1094,7 @@ export const uiNavbarPage: DocPage = {
   title: 'TuNavbar 导航栏',
   description: '左箭头 / 文案、居中标题、右侧文案，clickLeft / clickRight 事件，可吸顶。',
   section: 'ui',
-  order: 16,
+  order: 17,
   body: [
     heading(1, 'TuNavbar'),
     paragraph(
@@ -1022,13 +1136,13 @@ export const uiNavbarPage: DocPage = {
 export const uiCellPage: DocPage = {
   path: '/ui/cell',
   title: 'TuCell 单元格',
-  description: '标题 / 说明 / 右侧值 / 箭头，required 必填标记，click 事件。',
+  description: '默认铺满整行，可显示标题、说明、右侧值、箭头和必填标记。',
   section: 'ui',
-  order: 17,
+  order: 12,
   body: [
     heading(1, 'TuCell'),
     paragraph(
-      '单元格：标题 / 说明 / 右侧值 / 箭头，常与列表或表单组合使用。点击触发 ',
+      '单元格默认铺满整行，常用于列表和表单，可同时显示标题、说明、右侧值与箭头。点击触发 ',
       inlineCode('click'),
       ' 事件（禁用时不触发）；箭头由 CSS 边框旋转绘制，跨端一致。',
     ),
@@ -1065,7 +1179,7 @@ export const uiProgressPage: DocPage = {
   title: 'TuProgress 进度条',
   description: 'percent / showText / textInside / strokeWidth / color，宽度 0.3s 过渡，无事件。',
   section: 'ui',
-  order: 18,
+  order: 13,
   body: [
     heading(1, 'TuProgress'),
     paragraph(
@@ -1099,7 +1213,7 @@ export const uiEmptyPage: DocPage = {
   title: 'TuEmpty 空状态',
   description: '图形占位 + 主副文案 + 底部操作插槽，支持自定义图片，无事件。',
   section: 'ui',
-  order: 19,
+  order: 14,
   body: [
     heading(1, 'TuEmpty'),
     paragraph(

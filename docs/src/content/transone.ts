@@ -272,7 +272,7 @@ transone dev --base /transone/  # 以子路径模式预览（与线上部署一�
       ],
       [
         link('UI 组件库', '/ui'),
-        '：transone-ui 跨端组件库的 17 个组件。',
+        '：按用途查找 transone-ui 跨端组件。',
       ],
     ]),
   ],

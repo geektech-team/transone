@@ -21,6 +21,7 @@ export class CounterApp extends Component<Record<string, never>, { count: number
     return Main({
       props: {
         style: {
+          width: '100%',
           padding: 24,
           backgroundColor: '#f8fafc',
         },
@@ -37,6 +38,7 @@ export class CounterApp extends Component<Record<string, never>, { count: number
         Button({
           props: {
             style: {
+              width: '100%',
               padding: 12,
               borderRadius: 8,
               backgroundColor: '#2563eb',

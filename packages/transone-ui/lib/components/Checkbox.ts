@@ -82,8 +82,9 @@ export class TuCheckbox extends Component<TuCheckboxProps, object> {
         boxSizing: 'border-box',
         height: '10px',
         left: '50%',
-        marginLeft: '-2px',
-        marginTop: '-3px',
+        marginLeft: '-7px',
+        // 先上移半高，再补偿旋转后描边重心向下偏移的 3px。
+        marginTop: '-8px',
         position: 'absolute',
         top: '50%',
         transform: 'rotate(-45deg)',

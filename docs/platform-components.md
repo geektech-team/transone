@@ -180,6 +180,8 @@ App 生成器支持单页内静态嵌套组件，每个组件实例具有独立�
 布局支持 `padding`、`margin`、`width`、`height`、`backgroundColor`、`borderRadius`。
 文本和按钮支持 `color`、`fontSize`、`fontWeight` 和 `textAlign`，并继承所在容器的文字样式。
 长度支持非负数字和 `px` 字符串，生成时使用各端的逻辑单位。
+`width` 也支持 `'100%'`，让容器、文本或按钮铺满可用宽度，并保留父容器的内边距和元素自身的外边距。例如
+`Button({ props: { style: { width: '100%' } }, children: ['继续'] })`。
 颜色支持十六进制 `#RGB`、`#RGBA`、`#RRGGBB`、`#RRGGBBAA`，以及基本命名颜色、
 `transparent` 和 RGB/ARGB 整数。字重支持 `normal`、`bold` 和 `100` 至 `900` 的百位值。
 对齐支持 `left`、`start`、`center`、`right`、`end`，其中 `left` 和 `right` 按文字方向映射到起始和末尾。

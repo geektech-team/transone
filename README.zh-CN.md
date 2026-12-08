@@ -162,7 +162,7 @@ HTTP 4xx / 5xx 不视为异常（与小程序端 success 语义一致），由�
 ```text
 packages/transone/        核心框架 transone
 packages/transone-cli/    多端编译器 transone-cli（Target 抽象 + CLI）
-packages/transone-ui/     跨端 UI 组件库 transone-ui（17 个受控组件）
+packages/transone-ui/     按用途分类的跨端 UI 组件库 transone-ui
 packages/transone-chart/  跨端图表库 transone-chart（Canvas 2D）
 playground/counter/       多端演练项目（M1：Web 可运行）
 playground/ui-demo/       UI 组件演示项目（全部组件 + 受控交互）

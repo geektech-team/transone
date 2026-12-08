@@ -11,7 +11,10 @@ afterEach(() => {
   }
 });
 
-function fixture(runtime: boolean): { root: string; entry: string } {
+function fixture(
+  runtime: boolean,
+  fillWidth = false
+): { root: string; entry: string } {
   const root = mkdtempSync(join(tmpdir(), 'transone-native-style-'));
   roots.push(root);
   if (runtime) {
@@ -28,6 +31,16 @@ function fixture(runtime: boolean): { root: string; entry: string } {
       })
     );
   }
+  const card = fillWidth
+    ? `,
+      { tag: 'div', props: { style: { width: 220, padding: 10 } }, children: [
+        { tag: 'div', props: { style: { width: '100%', margin: 6, padding: 4, backgroundColor: '#fff' } }, children: [
+          { tag: 'text', props: { style: { width: '100%', textAlign: 'end' } }, children: ['Card title'] },
+          { tag: 'button', props: { style: { width: '100%', height: '44px', margin: 2, padding: 8, textAlign: 'start' } }, children: ['Continue'], listeners: { click: () => this.increment() } },
+          { tag: 'text', props: { style: { width: 260 } }, children: ['Fixed child'] }
+        ] }
+      ] }`
+    : '';
   const entry = join(root, 'main.ts');
   writeFileSync(
     entry,
@@ -40,8 +53,8 @@ export class Counter ${runtime ? 'extends BaseComponent' : ''} {
   render() {
     return { tag: 'main', props: { style: { padding: 24, backgroundColor: '#f8fafc', color: 'purple' } }, children: [
       { tag: 'text', props: { style: { fontSize: '12px', fontWeight: 700, margin: 3, width: 90, textAlign: 'end' } }, children: ['Count: {{count}}'] },
-      { tag: 'button', props: { style: { padding: 12, borderRadius: 8, backgroundColor: '#2563eb', color: '#fff', width: 100, textAlign: 'start' } }, children: ['+1'], listeners: { click: () => this.increment() } },
-      { tag: 'button', props: { style: { textAlign: 'start' } }, children: ['Compact'], listeners: { click: () => this.increment() } }
+      { tag: 'button', props: { style: { padding: 12, borderRadius: 8, backgroundColor: '#2563eb', color: '#fff', width: '100px', textAlign: 'start' } }, children: ['+1'], listeners: { click: () => this.increment() } },
+      { tag: 'button', props: { style: { textAlign: 'start' } }, children: ['Compact'], listeners: { click: () => this.increment() } }${card}
     ] };
   }
 }
@@ -114,19 +127,72 @@ for (const runtime of [false, true]) {
     }
   );
 
-  it(`locates an invalid style value and preserves the previous ${path} build`, async () => {
-    const { root, entry } = fixture(runtime);
-    const options = { root, target: 'app-ios', config: { entry } } as const;
-    const result = await build(options);
-    const output = join(result.outDir, 'TransOneApp/ContentView.swift');
-    const before = readFileSync(output, 'utf8');
-    const source = readFileSync(entry, 'utf8');
-    const invalid = source.replace("'#f8fafc'", "'#incorrect'");
-    writeFileSync(entry, invalid);
-    const lines = invalid.slice(0, invalid.indexOf("'#incorrect'")).split('\n');
-    await expect(build(options)).rejects.toThrow(
-      `${entry}:${lines.length}:${lines[lines.length - 1].length + 1}`
-    );
-    expect(readFileSync(output, 'utf8')).toBe(before);
-  });
+  it.each([
+    [
+      'app-ios',
+      [
+        '.padding(10).frame(width: 220)',
+        '.padding(4).frame(minWidth: 0, maxWidth: .infinity).background(Color(red: 1, green: 1, blue: 1, opacity: 1)).padding(6)',
+        '.multilineTextAlignment(.trailing).frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)',
+        '.multilineTextAlignment(.leading).padding(8).frame(height: 44).frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())',
+        '}.buttonStyle(PlainButtonStyle()).padding(2)',
+        '.frame(width: 260)',
+      ],
+    ],
+    [
+      'app-android',
+      [
+        'Column(modifier = Modifier.width(220.dp).padding(10.dp))',
+        'Column(modifier = Modifier.padding(6.dp).fillMaxWidth().background(Color(0xffffffff)).padding(4.dp))',
+        'Modifier.fillMaxWidth(), color = Color(0xff800080), textAlign = TextAlign.End',
+        'modifier = Modifier.padding(2.dp).fillMaxWidth().height(44.dp)',
+        'contentPadding = PaddingValues(8.dp)',
+      ],
+    ],
+    [
+      'app-harmony',
+      [
+        '.padding(10).width(220)',
+        '.backgroundColor("#ffffff").padding(4).width("calc(100% - 12vp)").margin(6)',
+        '.textAlign(TextAlign.End).width("100%")',
+        '.padding(8).width("calc(100% - 4vp)").height(44).margin(2).onClick(',
+      ],
+    ],
+  ] as const)(
+    `fills the parent width on %s via the ${path}`,
+    async (target, expected) => {
+      const { root, entry } = fixture(runtime, true);
+      const result = await build({ root, target, config: { entry } });
+      const file = result.assetsBuilt.find((path) =>
+        /(?:ContentView\.swift|MainActivity\.kt|Index\.ets)$/.test(path)
+      )!;
+      const output = readFileSync(file, 'utf8');
+      for (const marker of expected) expect(output).toContain(marker);
+    }
+  );
+
+  it.each([
+    ['backgroundColor', "'#incorrect'", "backgroundColor: '#f8fafc'"],
+    ['width', "'50%'", 'width: 90'],
+    ['height', "'100%'", 'width: 90'],
+  ])(
+    `locates invalid %s value %s and preserves the previous ${path} build`,
+    async (property, value, from) => {
+      const { root, entry } = fixture(runtime);
+      const options = { root, target: 'app-ios', config: { entry } } as const;
+      const result = await build(options);
+      const output = join(result.outDir, 'TransOneApp/ContentView.swift');
+      const before = readFileSync(output, 'utf8');
+      const source = readFileSync(entry, 'utf8');
+      const prefix = `${property}: `;
+      const invalid = source.replace(from, prefix + value);
+      writeFileSync(entry, invalid);
+      const valueOffset = source.indexOf(from) + prefix.length;
+      const lines = invalid.slice(0, valueOffset).split('\n');
+      await expect(build(options)).rejects.toThrow(
+        `${entry}:${lines.length}:${lines[lines.length - 1].length + 1} 样式 ${property}`
+      );
+      expect(readFileSync(output, 'utf8')).toBe(before);
+    }
+  );
 }

@@ -14,7 +14,7 @@ export interface NativeStyle {
   fontWeight?: string | number;
   padding?: number;
   margin?: number;
-  width?: number;
+  width?: number | '100%';
   height?: number;
   borderRadius?: number;
   textAlign?: string;

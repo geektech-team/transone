@@ -26,6 +26,13 @@ export type { TuProgressProps } from './components/Progress';
 export { TuInput } from './components/Input';
 export type { TuInputProps, TuInputSize, TuInputType } from './components/Input';
 
+export { TuDatePicker, TuDateRangePicker } from './components/DatePicker';
+export type {
+  TuDatePickerMode,
+  TuDatePickerProps,
+  TuDateRangePickerProps,
+} from './components/DatePicker';
+
 export { TuPopup } from './components/Popup';
 export type { TuPopupPosition, TuPopupProps } from './components/Popup';
 

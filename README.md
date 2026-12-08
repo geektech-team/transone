@@ -156,7 +156,7 @@ This is a Bun workspace monorepo with four packages.
 ```text
 packages/transone/        core framework transone
 packages/transone-cli/    multi-target compiler transone-cli (Target abstraction + CLI)
-packages/transone-ui/     cross-platform UI library transone-ui (17 controlled components)
+packages/transone-ui/     cross-platform UI components grouped by purpose
 packages/transone-chart/  cross-platform chart library transone-chart (Canvas 2D)
 playground/counter/       multi-target playground project (M1: Web runnable)
 playground/ui-demo/       UI component demo project (all components + controlled interactions)
