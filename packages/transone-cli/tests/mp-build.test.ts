@@ -95,6 +95,99 @@ describe('mp build', () => {
     roots.length = 0;
   });
 
+  it('在支付宝多行输入框中显式绑定计数和受控属性', async () => {
+    const root = makeRoot();
+    writeFileSync(
+      join(root, 'src', 'main.ts'),
+      `
+        import { createApp, Component, h } from '${frameworkEntryPath}';
+
+        class App extends Component {
+          initState() { return {}; }
+          initStyles() {}
+          render() {
+            return h('textarea', { showCount: false, controlled: true });
+          }
+        }
+
+        export const app = createApp({ root: App });
+      `
+    );
+    const alipay = await build({ root, target: 'mp-alipay' });
+    const axml = readFileSync(
+      join(alipay.outDir, 'pages/index/index.axml'),
+      'utf8'
+    );
+    expect(axml).toContain('show-count="{{false}}"');
+    expect(axml).toContain('controlled="{{true}}"');
+
+    const weixin = await build({ root, target: 'mp-weixin' });
+    const wxml = readFileSync(
+      join(weixin.outDir, 'pages/index/index.wxml'),
+      'utf8'
+    );
+    expect(wxml).not.toContain('show-count');
+    expect(wxml).not.toContain('controlled');
+  });
+
+  it.each([
+    ['mp-weixin', 'wxml', 'wx', 'bindchange', true],
+    ['mp-alipay', 'axml', 'a', 'onChange', false],
+    ['mp-bytedance', 'ttml', 'tt', 'bindchange', true],
+    ['mp-xiaohongshu', 'xhsml', 'xhs', 'bindchange', false],
+  ] as const)(
+    '为 %s 多列滚轮生成原生属性、渲染指令和 change 绑定',
+    async (target, extension, prefix, binding, immediate) => {
+      const root = makeRoot();
+      writeFileSync(
+        join(root, 'src', 'main.ts'),
+        `
+        import { createApp, Component, h, each } from '${frameworkEntryPath}';
+
+        class App extends Component {
+          initState() {
+            return {
+              open: true,
+              indices: [0],
+              columns: [{ part: 'year', options: [{ value: 2026, label: '2026年' }] }],
+            };
+          }
+          render() {
+            return h('picker-view', {
+              value: \`\${this.state.indices}\`,
+              indicatorStyle: 'height: 40px;',
+              immediateChange: true,
+            }, each(this.state.columns, (column) => h('picker-view-column', {},
+              each(column.options, (option) => h('view', {}, [option.label]), (option) => option.value)
+            ), (column) => column.part), { change: (event) => this.onChange(event) }, undefined, { if: this.state.open });
+          }
+          onChange(event) {
+            this.setState({ indices: event.detail.value });
+          }
+        }
+
+        export const app = createApp({ root: App });
+      `
+      );
+
+      const { outDir } = await build({ root, target });
+      const template = readFileSync(
+        join(outDir, 'pages/index', `index.${extension}`),
+        'utf8'
+      );
+      expect(template).toContain('value="{{indices}}"');
+      expect(template).toContain('indicator-style="height: 40px;"');
+      expect(template.includes('immediate-change=')).toBe(immediate);
+      if (immediate) expect(template).toContain('immediate-change="{{true}}"');
+      expect(template).toContain(`${binding}="onChange"`);
+      expect(template).toContain(`${prefix}:if="{{open}}"`);
+      expect(template).toContain(`${prefix}:for="{{columns}}"`);
+      expect(template).toContain('<picker-view-column>');
+      expect(template).toContain(`${prefix}:for="{{column.options}}"`);
+    },
+    30_000
+  );
+
   it('transone build --mp-weixin 生成原生小程序工程', async () => {
     const root = makeRoot();
     const result = await build({ root, target: 'mp-weixin' });
@@ -297,7 +390,10 @@ describe('mp build', () => {
     expect(existsSync(join(out, 'sitemap.json'))).toBe(false);
 
     // 页面：axml + acss，a: 指令与 on 事件绑定
-    const axml = readFileSync(join(out, 'pages', 'index', 'index.axml'), 'utf8');
+    const axml = readFileSync(
+      join(out, 'pages', 'index', 'index.axml'),
+      'utf8'
+    );
     expect(axml).toContain('a:for="{{list}}"');
     expect(axml).toContain('onTap="onTap"');
     expect(axml).not.toContain('wx:');
@@ -318,7 +414,10 @@ describe('mp build', () => {
     const out = join(root, 'dist', 'build', 'mp-bytedance');
     expect(result.outDir).toBe(out);
 
-    const ttml = readFileSync(join(out, 'pages', 'index', 'index.ttml'), 'utf8');
+    const ttml = readFileSync(
+      join(out, 'pages', 'index', 'index.ttml'),
+      'utf8'
+    );
     expect(ttml).toContain('tt:for="{{list}}"');
     expect(ttml).toContain('bindtap="onTap"');
     expect(ttml).not.toContain('wx:');
@@ -358,7 +457,10 @@ describe('mp build', () => {
     expect(existsSync(join(out, 'sitemap.json'))).toBe(false);
 
     // 页面：axml + acss，a: 指令与 on 事件绑定
-    const axml = readFileSync(join(out, 'pages', 'index', 'index.axml'), 'utf8');
+    const axml = readFileSync(
+      join(out, 'pages', 'index', 'index.axml'),
+      'utf8'
+    );
     expect(axml).toContain('a:for="{{list}}"');
     expect(axml).toContain('onTap="onTap"');
     expect(axml).not.toContain('wx:');
@@ -379,7 +481,10 @@ describe('mp build', () => {
     const out = join(root, 'dist', 'build', 'mp-bytedance');
     expect(result.outDir).toBe(out);
 
-    const ttml = readFileSync(join(out, 'pages', 'index', 'index.ttml'), 'utf8');
+    const ttml = readFileSync(
+      join(out, 'pages', 'index', 'index.ttml'),
+      'utf8'
+    );
     expect(ttml).toContain('tt:for="{{list}}"');
     expect(ttml).toContain('bindtap="onTap"');
     expect(ttml).not.toContain('wx:');
@@ -399,7 +504,6 @@ describe('mp build', () => {
     expect(badgeJson.component).toBe(true);
     expect(badgeJson.multipleSlots).toBeUndefined();
   });
-
 });
 
 // Execute generated modules to verify host propagation through the real request runtime.
@@ -407,7 +511,9 @@ it('generated mini-program requests use platform host and explicit baseURL overr
   const root = makeRoot();
   try {
     const source = join(root, 'src/main.ts');
-    writeFileSync(source, `
+    writeFileSync(
+      source,
+      `
       import { Component, h, createApp } from '${frameworkEntryPath}';
       import { createRequest as makeRequest } from 'transone/request';
       const http = makeRequest();
@@ -420,46 +526,86 @@ it('generated mini-program requests use platform host and explicit baseURL overr
         async explicit() { return http.get('/users', { baseURL: 'https://explicit.test' }); }
       }
       export const app = createApp({ root: App });
-    `);
-    const result = await build({ root, target: 'mp-weixin', config: { mp: {
-      host: 'https://common.test', 'mp-weixin': { host: 'https://wx.test' },
-    } } });
+    `
+    );
+    const result = await build({
+      root,
+      target: 'mp-weixin',
+      config: {
+        mp: {
+          host: 'https://common.test',
+          'mp-weixin': { host: 'https://wx.test' },
+        },
+      },
+    });
     let app: unknown;
     let page: { load(): Promise<unknown>; explicit(): Promise<unknown> };
     const runtime = await import(join(result.outDir, 'transone-request.js'));
-    new Function('App', 'require', readFileSync(join(result.outDir, 'app.js'), 'utf8'))(
-      (value: unknown) => { app = value; }, () => runtime,
+    new Function(
+      'App',
+      'require',
+      readFileSync(join(result.outDir, 'app.js'), 'utf8')
+    )(
+      (value: unknown) => {
+        app = value;
+      },
+      () => runtime
     );
     const globals = globalThis as unknown as Record<string, unknown>;
     const previousApp = globals.getApp;
     const previousWx = globals.wx;
     const urls: string[] = [];
     globals.getApp = () => app;
-    globals.wx = { request(options: { url: string; success(value: unknown): void }) {
-      urls.push(options.url);
-      options.success({ data: {}, statusCode: 200, header: {} });
-      return {};
-    } };
+    globals.wx = {
+      request(options: { url: string; success(value: unknown): void }) {
+        urls.push(options.url);
+        options.success({ data: {}, statusCode: 200, header: {} });
+        return {};
+      },
+    };
     try {
-      new Function('getApp', 'Page', readFileSync(join(result.outDir, 'pages/index/index.js'), 'utf8'))(
-        () => app, (value: typeof page) => { page = value; },
+      new Function(
+        'getApp',
+        'Page',
+        readFileSync(join(result.outDir, 'pages/index/index.js'), 'utf8')
+      )(
+        () => app,
+        (value: typeof page) => {
+          page = value;
+        }
       );
       await page!.load();
       await page!.explicit();
-      expect(urls).toEqual(['https://wx.test/users', 'https://explicit.test/users']);
+      expect(urls).toEqual([
+        'https://wx.test/users',
+        'https://explicit.test/users',
+      ]);
     } finally {
-      if (previousApp === undefined) delete globals.getApp; else globals.getApp = previousApp;
-      if (previousWx === undefined) delete globals.wx; else globals.wx = previousWx;
+      if (previousApp === undefined) delete globals.getApp;
+      else globals.getApp = previousApp;
+      if (previousWx === undefined) delete globals.wx;
+      else globals.wx = previousWx;
     }
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 it('allows explicit lazyCodeLoading override for Weixin', async () => {
   const root = makeRoot();
   try {
-    const result = await build({ root, target: 'mp-weixin', config: {
-      mp: { appExtra: { lazyCodeLoading: '' } },
-    } });
-    expect(JSON.parse(readFileSync(join(result.outDir, 'app.json'), 'utf8')).lazyCodeLoading).toBe('');
-  } finally { rmSync(root, { recursive: true, force: true }); }
+    const result = await build({
+      root,
+      target: 'mp-weixin',
+      config: {
+        mp: { appExtra: { lazyCodeLoading: '' } },
+      },
+    });
+    expect(
+      JSON.parse(readFileSync(join(result.outDir, 'app.json'), 'utf8'))
+        .lazyCodeLoading
+    ).toBe('');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

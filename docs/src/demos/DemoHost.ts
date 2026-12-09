@@ -67,10 +67,14 @@ export abstract class DemoHost<
     return [];
   }
 
+  protected demoClassName(): string {
+    return 'tu-demo';
+  }
+
   protected render(): VNode {
     return {
       tag: 'div',
-      props: { className: 'tu-demo' },
+      props: { className: this.demoClassName() },
       children: [
         {
           tag: 'div',

@@ -26,6 +26,12 @@ export type { TuProgressProps } from './components/Progress';
 export { TuInput } from './components/Input';
 export type { TuInputProps, TuInputSize, TuInputType } from './components/Input';
 
+export { TuTextarea } from './components/Textarea';
+export type { TuTextareaProps } from './components/Textarea';
+
+export { TuStepper } from './components/Stepper';
+export type { TuStepperProps } from './components/Stepper';
+
 export { TuDatePicker, TuDateRangePicker } from './components/DatePicker';
 export type {
   TuDatePickerMode,
@@ -45,6 +51,9 @@ export type { TuModalProps } from './components/Modal';
 export { TuActionSheet } from './components/ActionSheet';
 export type { TuActionSheetItem, TuActionSheetProps } from './components/ActionSheet';
 
+export { TuAlert } from './components/Alert';
+export type { TuAlertProps, TuAlertType } from './components/Alert';
+
 export { TuCheckbox } from './components/Checkbox';
 export type { TuCheckboxProps, TuCheckboxShape } from './components/Checkbox';
 
@@ -57,11 +66,17 @@ export type { TuSearchBarProps, TuSearchBarShape } from './components/SearchBar'
 export { TuBadge } from './components/Badge';
 export type { TuBadgeProps } from './components/Badge';
 
+export { TuAvatar } from './components/Avatar';
+export type { TuAvatarProps, TuAvatarShape } from './components/Avatar';
+
 export { TuCell } from './components/Cell';
 export type { TuCellArrowDirection, TuCellProps } from './components/Cell';
 
 export { TuEmpty } from './components/Empty';
 export type { TuEmptyProps } from './components/Empty';
+
+export { TuSkeleton } from './components/Skeleton';
+export type { TuSkeletonProps } from './components/Skeleton';
 
 export { TuTabs } from './components/Tabs';
 export type { TuTabItem, TuTabsProps } from './components/Tabs';
@@ -71,3 +86,6 @@ export type { TuCarouselProps } from './components/Carousel';
 
 export { TuNavbar } from './components/Navbar';
 export type { TuNavbarProps } from './components/Navbar';
+
+export { TuDivider } from './components/Divider';
+export type { TuDividerProps } from './components/Divider';

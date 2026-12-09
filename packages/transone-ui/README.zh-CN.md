@@ -4,13 +4,13 @@
 
 跨端 UI 组件库使用 **一份 TypeScript 源码**，经 [transone-cli](https://www.npmjs.com/package/transone-cli) 构建为 Web、微信、支付宝、抖音和小红书小程序产物。
 
-20 个组件按用途分为五类。
+26 个组件按用途分为五类。
 
 - **通用** — `TuButton` 按钮、`TuSwitch` 开关
-- **输入** — `TuInput` 输入框、`TuCheckbox` 复选框、`TuRadio` 单选框、`TuDatePicker` 时间选择器、`TuDateRangePicker` 时间范围选择器
-- **展示** — `TuTag` 标签、`TuBadge` 徽标、`TuCell` 单元格（默认铺满整行）、`TuProgress` 进度条、`TuEmpty` 空状态
-- **布局** — `TuSearchBar` 搜索栏、`TuTabs` 标签页、`TuNavbar` 导航栏、`TuCarousel` 走马灯
-- **交互** — `TuPopup` 弹出层、`TuToast` 轻提示、`TuModal` 确认弹窗、`TuActionSheet` 动作面板
+- **输入** — `TuInput` 输入框、`TuTextarea` 多行输入框、`TuStepper` 步进器、`TuCheckbox` 复选框、`TuRadio` 单选框、`TuDatePicker` 时间选择器、`TuDateRangePicker` 时间范围选择器
+- **展示** — `TuTag` 标签、`TuBadge` 徽标、`TuCell` 单元格（默认铺满整行）、`TuProgress` 进度条、`TuEmpty` 空状态、`TuAvatar` 头像、`TuSkeleton` 骨架屏
+- **布局** — `TuSearchBar` 搜索栏、`TuTabs` 标签页、`TuNavbar` 导航栏、`TuCarousel` 走马灯、`TuDivider` 分割线
+- **交互** — `TuPopup` 弹出层、`TuToast` 轻提示、`TuModal` 确认弹窗、`TuActionSheet` 动作面板、`TuAlert` 行内提示
 
 组件的业务值由父级维护，交互通过自定义事件回传。API 与用法见 docs 站（`docs/` 或 `npm i transone-ui` 后查看）与 `playground/ui-demo` 演示。
 
@@ -136,6 +136,30 @@ class MyPage extends Component {
 两个组件均支持 `mode`、`value`、`placeholder` 和 `disabled`。模式与值格式分别为 `year`（`YYYY`）、`month`（`YYYY-MM`）、`date`（默认，`YYYY-MM-DD`）、`time`（`HH:mm`）和 `datetime`（`YYYY-MM-DD HH:mm`）。
 
 `TuDatePicker` 的受控值为字符串，确认后通过 `change` 回传。`TuDateRangePicker` 的受控值为 `[string, string]`。用户先确认开始值，再确认结束值，结束值可以等于开始值。完成后通过 `change` 回传完整范围。取消时触发 `cancel` 并保留已确认的值。
+
+### TuTextarea
+
+父级通过 `value` 控制多行文本，通过 `input` 接收完整字符串。获得和失去焦点时分别触发 `focus` 和 `blur`。使用 `placeholder` 显示占位文案，用 `maxlength` 限制长度，用 `showCount` 显示字符数。默认显示三行并铺满容器，可用 `rows` 或像素宽度 `width` 调整。支持 `disabled` 和 `readonly`。
+
+### TuStepper
+
+父级通过 `value` 控制数值，通过 `change` 接收调整结果。默认初始值为 `min`，下限为 `0`，步长 `step` 为 `1`。可以用 `max` 设置上限。步长支持小数，`disabled` 会禁用两个按钮。
+
+### TuAvatar
+
+用 `src` 传入图片地址，用 `alt` 提供替代文本。图片缺失或加载失败时显示 `text`。默认形状 `shape` 为 `round`，尺寸 `size` 为 40 px。把 `shape` 设为 `square` 可显示方形头像。
+
+### TuSkeleton
+
+骨架屏默认显示三行文本占位。用 `rows` 调整行数，最多 12 行。设置 `avatar` 可显示圆形头像占位。父级把 `loading` 设为 `false` 后，组件显示通过 `children` 传入的默认插槽。
+
+### TuDivider
+
+水平分割线铺满容器宽度。可用 `label` 在中央显示文字。
+
+### TuAlert
+
+用 `type` 设置提示类型，可选 `info`（默认）、`success`、`warning` 和 `danger`。用 `title` 和 `description` 设置提示文字。启用 `closable` 后，关闭按钮触发 `close`，由父级隐藏或移除提示。
 
 ### TuCarousel
 

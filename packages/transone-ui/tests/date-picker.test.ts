@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { flushSync } from 'transone';
 import { TuDatePicker, TuDateRangePicker } from '../lib/components/DatePicker';
+import type { DatePickerPart } from '../lib/components/date-picker-values';
 
 const disposers: Array<() => void> = [];
 
@@ -33,18 +34,19 @@ function click(target: HTMLElement): void {
   flushSync();
 }
 
-function selectField(container: HTMLElement, label: string): void {
-  const fields = Array.from(
-    container.querySelectorAll<HTMLElement>('.tu-date-picker__field')
+function column(container: HTMLElement, part: DatePickerPart): HTMLElement {
+  const target = container.querySelector<HTMLElement>(
+    `.tu-date-picker__wheel-column[data-part="${part}"]`
   );
-  const field = fields.find((target) => target.textContent?.includes(label));
-  if (!field) throw new Error(`日期选择器缺少${label}字段`);
-  click(field);
+  if (!target) throw new Error(`日期选择器缺少滚轮列 ${part}`);
+  return target;
 }
 
-function options(container: HTMLElement): HTMLElement[] {
+function options(container: HTMLElement, part: DatePickerPart): HTMLElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLElement>('.tu-date-picker__option')
+    column(container, part).querySelectorAll<HTMLElement>(
+      '.tu-date-picker__wheel-option'
+    )
   );
 }
 
@@ -52,11 +54,15 @@ function optionValue(option: HTMLElement): number {
   return Number.parseInt(option.textContent || '', 10);
 }
 
-function selectOption(container: HTMLElement, value: number): void {
-  const option = options(container).find(
+function selectOption(
+  container: HTMLElement,
+  part: DatePickerPart,
+  value: number
+): void {
+  const option = options(container, part).find(
     (target) => optionValue(target) === value
   );
-  if (!option) throw new Error(`日期选择器缺少选项 ${value}`);
+  if (!option) throw new Error(`日期选择器 ${part} 列缺少选项 ${value}`);
   click(option);
 }
 
@@ -71,28 +77,27 @@ describe('TuDatePicker', () => {
 
     picker.setProps({ disabled: 'true' as unknown as boolean });
     flushSync();
-    expect(container.querySelector('.tu-date-picker__panel')).toBeNull();
+    expect(container.querySelector('.tu-date-picker__panel--open')).toBeNull();
+    expect(container.querySelector('.tu-date-picker__backdrop')).toBeNull();
     click(element(container, 'trigger'));
-    expect(container.querySelector('.tu-date-picker__panel')).toBeNull();
+    expect(container.querySelector('.tu-date-picker__panel--open')).toBeNull();
+    expect(container.querySelector('.tu-date-picker__backdrop')).toBeNull();
   });
 
   it.each([
-    ['year', ['年']],
-    ['month', ['年', '月']],
-    ['date', ['年', '月', '日']],
-    ['time', ['时', '分']],
-    ['datetime', ['年', '月', '日', '时', '分']],
-  ] as const)('%s 模式显示对应字段', (mode, labels) => {
+    ['year', ['year']],
+    ['month', ['year', 'month']],
+    ['date', ['year', 'month', 'day']],
+    ['time', ['hour', 'minute']],
+    ['datetime', ['year', 'month', 'day', 'hour', 'minute']],
+  ] as const)('%s 模式按顺序显示对应滚轮列', (mode, parts) => {
     const container = mount(new TuDatePicker({ mode }));
     click(element(container, 'trigger'));
-    const fields = Array.from(
-      container.querySelectorAll<HTMLElement>('.tu-date-picker__field')
+    const columns = Array.from(
+      container.querySelectorAll<HTMLElement>('.tu-date-picker__wheel-column')
     );
 
-    expect(fields).toHaveLength(labels.length);
-    for (const [index, label] of labels.entries()) {
-      expect(fields[index].textContent).toContain(label);
-    }
+    expect(columns.map((item) => item.dataset.part)).toEqual([...parts]);
   });
 
   it('确认前保留草稿，确认后回传月份，父级更新 value 后才改变已选值', () => {
@@ -102,11 +107,13 @@ describe('TuDatePicker', () => {
     picker.on('change', (value) => changes.push(value));
 
     click(element(container, 'trigger'));
-    selectField(container, '月');
-    selectOption(container, 8);
+    selectOption(container, 'month', 8);
     expect(changes).toEqual([]);
-    click(element(container, 'confirm'));
+    const confirm = element(container, 'confirm');
+    confirm.focus();
+    click(confirm);
     expect(changes).toEqual(['2024-08']);
+    expect(document.activeElement).toBe(element(container, 'trigger'));
     expect(element(container, 'trigger').textContent).toContain('2024-07');
 
     picker.setProps({ value: '2024-08' });
@@ -124,50 +131,65 @@ describe('TuDatePicker', () => {
     picker.on('change', (value) => changes.push(value));
 
     click(element(container, 'trigger'));
-    selectField(container, '时');
-    selectOption(container, 20);
-    selectField(container, '分');
-    selectOption(container, 45);
+    selectOption(container, 'hour', 20);
+    selectOption(container, 'minute', 45);
     click(element(container, 'confirm'));
 
     expect(changes).toEqual(['2024-02-29 20:45']);
   });
 
-  it('翻页切换可选年份，确认后回传四位年份', () => {
+  it('键盘可调整小时并跳到分钟的最后一项', async () => {
+    const picker = new TuDatePicker({ mode: 'time', value: '08:15' });
+    const container = mount(picker);
+    const changes: unknown[] = [];
+    picker.on('change', (value) => changes.push(value));
+
+    click(element(container, 'trigger'));
+    await Promise.resolve();
+    column(container, 'hour').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+    );
+    flushSync();
+    column(container, 'minute').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true })
+    );
+    flushSync();
+    click(element(container, 'confirm'));
+
+    expect(changes).toEqual(['09:59']);
+  });
+
+  it('连续滚轮覆盖 1900 至 2100 年，确认后回传四位年份', () => {
     const picker = new TuDatePicker({ mode: 'year', value: '2024' });
     const container = mount(picker);
     const changes: unknown[] = [];
     picker.on('change', (value) => changes.push(value));
 
     click(element(container, 'trigger'));
-    expect(options(container).map(optionValue)).toContain(2024);
-    click(element(container, 'year-prev'));
-    expect(options(container).map(optionValue)).toContain(2014);
-    click(element(container, 'year-next'));
-    click(element(container, 'year-next'));
-    expect(options(container).map(optionValue)).toContain(2034);
-    selectOption(container, 2034);
+    const years = options(container, 'year').map(optionValue);
+    expect(years).toHaveLength(201);
+    expect(years[0]).toBe(1900);
+    expect(years[years.length - 1]).toBe(2100);
+    selectOption(container, 'year', 1900);
     click(element(container, 'confirm'));
 
-    expect(changes).toEqual(['2034']);
+    expect(changes).toEqual(['1900']);
   });
 
   it.each([
-    ['2024-02-29', '年', 2023, '2023-02-28', 28],
-    ['2024-03-31', '月', 4, '2024-04-30', 30],
+    ['2024-02-29', 'year', 2023, '2023-02-28', 28],
+    ['2024-03-31', 'month', 4, '2024-04-30', 30],
   ] as const)(
     '从 %s 修改%s时按目标月份最后一天收敛',
-    (value, label, option, expected, lastDay) => {
+    (value, part, option, expected, lastDay) => {
       const picker = new TuDatePicker({ mode: 'date', value });
       const container = mount(picker);
       const changes: unknown[] = [];
       picker.on('change', (next) => changes.push(next));
 
       click(element(container, 'trigger'));
-      selectField(container, label);
-      selectOption(container, option);
-      selectField(container, '日');
-      const days = options(container).map(optionValue);
+      selectOption(container, part, option);
+      const days = options(container, 'day').map(optionValue);
       expect(days).toHaveLength(lastDay);
       expect(days[days.length - 1]).toBe(lastDay);
       click(element(container, 'confirm'));
@@ -188,21 +210,18 @@ describe('TuDateRangePicker', () => {
 
     click(element(container, 'trigger'));
     expect(element(container, 'title').textContent).toContain('选择开始时间');
-    selectField(container, '日');
-    selectOption(container, 12);
+    selectOption(container, 'day', 12);
     click(element(container, 'confirm'));
     expect(element(container, 'title').textContent).toContain('选择结束时间');
     expect(changes).toEqual([]);
 
-    selectField(container, '日');
-    selectOption(container, 11);
+    selectOption(container, 'day', 11);
     click(element(container, 'confirm'));
     expect(element(container, 'title').textContent).toContain('选择结束时间');
     expect(element(container, 'error').textContent).toBeTruthy();
     expect(changes).toEqual([]);
 
-    selectField(container, '日');
-    selectOption(container, 12);
+    selectOption(container, 'day', 12);
     click(element(container, 'confirm'));
     expect(changes).toEqual([['2024-03-12', '2024-03-12']]);
     expect(element(container, 'trigger').textContent).toContain('2024-03-10');
@@ -224,8 +243,7 @@ describe('TuDateRangePicker', () => {
     picker.on('cancel', () => cancels++);
 
     click(element(container, 'trigger'));
-    selectField(container, '时');
-    selectOption(container, 9);
+    selectOption(container, 'hour', 9);
     click(element(container, 'cancel'));
     expect(cancels).toBe(1);
     expect(changes).toEqual([]);
@@ -234,7 +252,10 @@ describe('TuDateRangePicker', () => {
     expect(element(container, 'title').textContent).toContain('选择开始时间');
     click(element(container, 'confirm'));
     expect(element(container, 'title').textContent).toContain('选择结束时间');
-    click(element(container, 'cancel'));
+    expect(element(container, 'panel--open')).toBeTruthy();
+    click(element(container, 'backdrop'));
+    expect(container.querySelector('.tu-date-picker__panel--open')).toBeNull();
+    expect(container.querySelector('.tu-date-picker__backdrop')).toBeNull();
     expect(cancels).toBe(2);
     expect(changes).toEqual([]);
 
@@ -255,16 +276,15 @@ describe('TuDateRangePicker', () => {
     picker.on('change', (value) => changes.push(value));
 
     click(element(container, 'trigger'));
-    selectField(container, '月');
-    selectOption(container, 3);
+    selectOption(container, 'month', 3);
     click(element(container, 'confirm'));
     click(element(container, 'back'));
     expect(element(container, 'title').textContent).toContain('选择开始时间');
-    expect(
-      container.querySelector('.tu-date-picker__fields')?.textContent
-    ).toContain('3月');
-    selectField(container, '月');
-    selectOption(container, 4);
+    const selected = options(container, 'month').find((option) =>
+      option.classList.contains('tu-date-picker__wheel-option--selected')
+    );
+    expect(selected && optionValue(selected)).toBe(3);
+    selectOption(container, 'month', 4);
     click(element(container, 'confirm'));
     click(element(container, 'confirm'));
 

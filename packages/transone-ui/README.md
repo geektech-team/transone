@@ -4,13 +4,13 @@
 
 Cross-platform UI component library: **one TypeScript source** statically compiled by [`transone-cli`](https://www.npmjs.com/package/transone-cli) for Web, WeChat, Alipay, Douyin, and Xiaohongshu mini-programs.
 
-20 controlled components in five groups.
+26 components in five groups.
 
 - **General** — `TuButton`, `TuSwitch`
-- **Input** — `TuInput`, `TuCheckbox`, `TuRadio`, `TuDatePicker`, `TuDateRangePicker`
-- **Display** — `TuTag`, `TuBadge`, `TuCell` (full-width by default), `TuProgress`, `TuEmpty`
-- **Layout** — `TuSearchBar`, `TuTabs`, `TuNavbar`, `TuCarousel`
-- **Interaction** — `TuPopup`, `TuToast`, `TuModal`, `TuActionSheet`
+- **Input** — `TuInput`, `TuTextarea`, `TuStepper`, `TuCheckbox`, `TuRadio`, `TuDatePicker`, `TuDateRangePicker`
+- **Display** — `TuTag`, `TuBadge`, `TuCell` (full-width by default), `TuProgress`, `TuEmpty`, `TuAvatar`, `TuSkeleton`
+- **Layout** — `TuSearchBar`, `TuTabs`, `TuNavbar`, `TuCarousel`, `TuDivider`
+- **Interaction** — `TuPopup`, `TuToast`, `TuModal`, `TuActionSheet`, `TuAlert`
 
 The parent owns each component's committed value and receives user actions through custom events such as `click`, `change`, `input`, and `close`, registered via `emitters`. See the docs site (`docs/` or after `npm i transone-ui`) and the `playground/ui-demo` demo for API details and usage.
 
@@ -134,6 +134,30 @@ Events: `input` / `change` / `focus` / `blur` / `confirm`. `input` and `change` 
 Both pickers accept `mode`, `value`, `placeholder`, and `disabled`. The modes and value formats are `year` (`YYYY`), `month` (`YYYY-MM`), `date` (`YYYY-MM-DD`, the default), `time` (`HH:mm`), and `datetime` (`YYYY-MM-DD HH:mm`).
 
 `TuDatePicker` takes a string and emits it through `change` on confirmation. `TuDateRangePicker` takes a `[string, string]` tuple. The user confirms the start first and then the end, which may equal the start. After both confirmations, `change` emits the complete range. Both pickers emit `cancel` when the user cancels and retain the committed value.
+
+### TuTextarea
+
+The parent sets the multiline `value` and receives the full string through `input`. The component also emits `focus` and `blur`. Set `placeholder`, `maxlength`, or `showCount` for entry guidance. The default height is three rows, and the default width is the container width. Use `rows` or a pixel `width` to change the size. The component supports `disabled` and `readonly`.
+
+### TuStepper
+
+The parent controls the number with `value` and receives updates through `change`. By default, `value` starts at `min`, `min` is `0`, and `step` is `1`. Set `max` to cap the value. The step can be fractional. Enable `disabled` to disable both controls.
+
+### TuAvatar
+
+Set `src` to an image URL and `alt` to its alternative text. The avatar shows `text` when the image is missing or fails to load. The default `shape` is `round` and the default `size` is 40 px. Use `shape: 'square'` for a square avatar.
+
+### TuSkeleton
+
+The component shows three placeholder lines by default. Set `rows` to change the count, up to 12, and set `avatar` to add a circular placeholder. When `loading` is `false`, the component displays the default slot supplied through `children`.
+
+### TuDivider
+
+A horizontal divider fills the container. The optional `label` appears in the center.
+
+### TuAlert
+
+Set `type` to `info` (default), `success`, `warning`, or `danger` and provide `title`, `description`, or both. When `closable` is enabled, the close button emits `close`. The parent handles that event to hide or remove the alert.
 
 ### TuCarousel
 

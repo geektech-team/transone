@@ -581,7 +581,29 @@ function compileElement(
         attrs.push(compileListener(context, classSource, event, value, env));
         continue;
       }
-      attrs.push(compileGenericAttr(context, classSource, key, value, env));
+      // Alipay's textarea enables its native counter unless explicitly disabled.
+      const alipayTextareaOption =
+        wxmlTag === 'textarea' && (key === 'showCount' || key === 'controlled');
+      if (alipayTextareaOption && context.dialect.id !== 'mp-alipay') continue;
+      const immediatePickerChange =
+        wxmlTag === 'picker-view' && key === 'immediateChange';
+      if (
+        immediatePickerChange &&
+        context.dialect.id !== 'mp-weixin' &&
+        context.dialect.id !== 'mp-bytedance'
+      ) {
+        continue;
+      }
+      attrs.push(
+        compileGenericAttr(
+          context,
+          classSource,
+          key,
+          value,
+          env,
+          alipayTextareaOption || immediatePickerChange
+        )
+      );
     }
   }
 
@@ -1435,13 +1457,18 @@ function compileGenericAttr(
   classSource: ClassSource,
   key: string,
   value: tsTypes.Expression,
-  env: TemplateEnv
+  env: TemplateEnv,
+  bindBoolean: boolean
 ): string {
   const { ts } = context;
-  const attrName = wxmlAttrName(key);
+  const attrName =
+    bindBoolean && key === 'showCount' ? 'show-count' : wxmlAttrName(key);
   const field = staticFieldValue(value, env);
   const folded =
     field === undefined ? foldExpression(ts, value, env.scope.consts) : field;
+  if (bindBoolean && typeof folded === 'boolean') {
+    return `${attrName}="{{${folded}}}"`;
+  }
   if (folded !== undefined) {
     if (folded === false || folded === null) {
       return '';
@@ -1479,6 +1506,8 @@ const KEBAB_ATTRS: Record<string, string> = {
   adjustPosition: 'adjust-position',
   holdKeyboard: 'hold-keyboard',
   disableDefaultPadding: 'disable-default-padding',
+  indicatorStyle: 'indicator-style',
+  immediateChange: 'immediate-change',
   disableAutoPush: 'disable-auto-push',
   disableBeforeInput: 'disable-before-input',
   showMarker: 'show-marker',

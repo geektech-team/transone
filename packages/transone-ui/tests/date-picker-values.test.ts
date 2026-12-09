@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   currentDatePickerSelection,
+  datePickerColumns,
   datePickerOptions,
-  datePickerPartLabel,
   datePickerParts,
   formatDatePickerValue,
   parseDatePickerValue,
@@ -66,22 +66,24 @@ describe('date picker values', () => {
     expect(leapDay.day).toBe(29);
   });
 
-  it('generates options for the selected calendar month, time, and year page', () => {
+  it('generates wheel options and selected indices for the whole calendar range', () => {
     const selection = parseDatePickerValue('2024-02-29 08:05', 'datetime')!;
-    expect(
-      datePickerOptions('year', selection, 2020).map(({ value }) => value)
-    ).toEqual([2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029]);
-    expect(datePickerOptions('year', selection, 2100)).toEqual([
-      { value: 2100, label: '2100' },
+    const years = datePickerOptions('year', selection);
+    expect(years).toHaveLength(201);
+    expect(years[0]).toEqual({ value: 1900, label: '1900' });
+    expect(years[200]).toEqual({ value: 2100, label: '2100' });
+    const columns = datePickerColumns('datetime', selection);
+    expect(columns.map(({ options }) => options.length)).toEqual([
+      201, 12, 29, 24, 60,
     ]);
-    expect(datePickerOptions('month', selection, 2020)).toHaveLength(12);
-    const days = datePickerOptions('day', selection, 2020);
-    expect(days).toHaveLength(29);
-    expect(days[28]).toEqual({ value: 29, label: '29' });
-    expect(datePickerOptions('hour', selection, 2020)).toHaveLength(24);
-    expect(datePickerOptions('minute', selection, 2020)).toHaveLength(60);
-    expect(datePickerPartLabel('hour', selection)).toBe('8时');
-    expect(datePickerPartLabel('minute', selection)).toBe('5分');
+    expect(columns.map(({ index }) => index)).toEqual([124, 1, 28, 8, 5]);
+    expect(columns.map(({ index, options }) => options[index].label)).toEqual([
+      '2024',
+      '02',
+      '29',
+      '08',
+      '05',
+    ]);
   });
 
   it('reads the current local selection in all five modes', () => {

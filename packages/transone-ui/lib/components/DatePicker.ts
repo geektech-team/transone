@@ -1,18 +1,16 @@
 import { Component, createComponent, each, h, type VNode } from 'transone';
 import {
-  DATE_PICKER_MAX_YEAR,
-  DATE_PICKER_MIN_YEAR,
+  clampDatePickerDay,
   currentDatePickerSelection,
-  datePickerOptions,
-  datePickerPartLabel,
-  datePickerParts,
+  datePickerColumns,
   formatDatePickerValue,
   parseDatePickerValue,
   setDatePickerPart,
-  type DatePickerPart,
   type DatePickerSelection,
+  type DatePickerWheelColumn,
   type TuDatePickerMode,
 } from './date-picker-values';
+import { DatePickerWheels, readDatePickerWheels } from './DatePickerWheels';
 
 export type { TuDatePickerMode } from './date-picker-values';
 
@@ -45,22 +43,26 @@ interface DatePickerControlProps extends Omit<
 
 interface DatePickerState {
   step: 0 | 1 | 2;
+  useWebLayout: boolean;
   draftMode: TuDatePickerMode;
   selection: DatePickerSelection;
-  activePart: DatePickerPart;
-  yearPage: number;
   draftStart: string;
-  draftValue: string;
-  fields: Array<{ part: DatePickerPart; label: string }>;
-  options: Array<{ value: number; label: string; selected: boolean }>;
+  columns: DatePickerWheelColumn[];
+  indices: number[];
   error: string;
 }
 
-function optionIndex(event: unknown): number {
-  const dataset = (
-    event as { currentTarget?: { dataset?: { index?: unknown } } }
-  ).currentTarget?.dataset;
-  return Number(dataset?.index ?? -1);
+function datePickerDraft(
+  mode: TuDatePickerMode,
+  selection: DatePickerSelection
+): Pick<DatePickerState, 'selection' | 'columns' | 'indices' | 'error'> {
+  const columns = datePickerColumns(mode, selection);
+  return {
+    selection,
+    columns,
+    indices: columns.map((column) => column.index),
+    error: '',
+  };
 }
 
 class DatePickerControl extends Component<
@@ -70,14 +72,12 @@ class DatePickerControl extends Component<
   protected initState(): DatePickerState {
     return {
       step: 0,
+      useWebLayout: false,
       draftMode: 'date',
       selection: { year: 2000, month: 1, day: 1, hour: 0, minute: 0 },
-      activePart: 'year',
-      yearPage: 2000,
       draftStart: '',
-      draftValue: '',
-      fields: [],
-      options: [],
+      columns: [],
+      indices: [],
       error: '',
     };
   }
@@ -88,7 +88,9 @@ class DatePickerControl extends Component<
       properties: {
         boxSizing: 'border-box',
         color: 'var(--tu-text, #323233)',
+        fontFamily: 'system-ui, -apple-system, "PingFang SC", sans-serif',
         fontSize: '14px',
+        position: 'relative',
         width: '100%',
       },
     });
@@ -101,6 +103,7 @@ class DatePickerControl extends Component<
         boxSizing: 'border-box',
         color: 'var(--tu-text, #323233)',
         cursor: 'pointer',
+        fontFamily: 'inherit',
         fontSize: '14px',
         lineHeight: '20px',
         margin: '0',
@@ -115,60 +118,143 @@ class DatePickerControl extends Component<
     this.styleManager.addStyle('tu-date-picker-trigger', {
       selector: '.tu-date-picker__trigger',
       properties: {
+        alignItems: 'center',
         border: '1px solid var(--tu-border, #ebedf0)',
         borderRadius: 'var(--tu-radius-md, 8px)',
-        minHeight: '40px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        minHeight: '42px',
         padding: '8px 12px',
         textAlign: 'left',
         width: '100%',
+      },
+    });
+    this.styleManager.addStyle('tu-date-picker-chevron', {
+      selector: '.tu-date-picker__chevron',
+      properties: {
+        borderBottom: '1.5px solid var(--tu-text-secondary, #969799)',
+        borderRight: '1.5px solid var(--tu-text-secondary, #969799)',
+        display: 'block',
+        flexShrink: 0,
+        height: '7px',
+        margin: '0 2px 4px 10px',
+        transform: 'rotate(45deg)',
+        width: '7px',
       },
     });
     this.styleManager.addStyle('tu-date-picker-disabled', {
       selector: '.tu-date-picker__button--disabled',
       properties: { cursor: 'not-allowed', opacity: 0.55 },
     });
+    this.styleManager.addStyle('tu-date-picker-backdrop', {
+      selector: '.tu-date-picker__backdrop',
+      properties: {
+        background: 'rgba(0, 0, 0, 0.45)',
+        bottom: '0',
+        left: '0',
+        position: 'fixed',
+        right: '0',
+        top: '0',
+        touchAction: 'none',
+        zIndex: 'var(--tu-popup-z-index, 1000)',
+      },
+    });
     this.styleManager.addStyle('tu-date-picker-panel', {
       selector: '.tu-date-picker__panel',
       properties: {
         background: '#ffffff',
         border: '1px solid var(--tu-border, #ebedf0)',
-        borderRadius: 'var(--tu-radius-md, 8px)',
-        marginTop: '8px',
-        padding: '12px',
+        borderRadius: '16px 16px 0 0',
+        bottom: '0',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        left: '0',
+        maxHeight: '85vh',
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        padding: '16px',
+        paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
+        position: 'fixed',
+        right: '0',
+        transform: 'translateY(100%)',
+        transition: 'transform var(--tu-duration, 300ms) ease',
+        visibility: 'hidden',
+        zIndex: 'var(--tu-popup-z-index, 1000)',
+      },
+      media: {
+        '(prefers-reduced-motion: reduce)': { transition: 'none' },
+      },
+    });
+    this.styleManager.addStyle('tu-date-picker-panel-open', {
+      selector: '.tu-date-picker__panel--open',
+      properties: { transform: 'translateY(0)', visibility: 'visible' },
+    });
+    this.styleManager.addStyle('tu-date-picker-desktop-backdrop', {
+      selector: '.tu-date-picker--web .tu-date-picker__backdrop',
+      properties: {},
+      media: {
+        '(min-width: 768px)': { background: 'transparent' },
+      },
+    });
+    this.styleManager.addStyle('tu-date-picker-dropdown', {
+      selector: '.tu-date-picker--web .tu-date-picker__panel--open',
+      properties: {},
+      media: {
+        '(min-width: 768px)': {
+          borderRadius: 'var(--tu-radius-md, 8px)',
+          bottom: 'auto',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14)',
+          maxWidth: '100%',
+          paddingBottom: '16px',
+          position: 'absolute',
+          right: 'auto',
+          top: 'calc(100% + 8px)',
+          transform: 'none',
+          transition: 'none',
+          width: '360px',
+        },
       },
     });
     this.styleManager.addStyle('tu-date-picker-title', {
       selector: '.tu-date-picker__title',
-      properties: { fontSize: '15px', fontWeight: '600', marginBottom: '8px' },
+      properties: { flexShrink: 0, fontSize: '17px', fontWeight: '600' },
     });
-    this.styleManager.addStyle('tu-date-picker-list', {
-      selector: '.tu-date-picker__fields, .tu-date-picker__options',
-      properties: { display: 'flex', flexWrap: 'wrap', margin: '-2px' },
-    });
-    this.styleManager.addStyle('tu-date-picker-field', {
-      selector: '.tu-date-picker__field',
-      properties: { margin: '2px' },
-    });
-    this.styleManager.addStyle('tu-date-picker-option', {
-      selector: '.tu-date-picker__option',
+    this.styleManager.addStyle('tu-date-picker-native-labels', {
+      selector: '.tu-date-picker__native-labels',
       properties: {
-        margin: '2px',
-        padding: '6px 2px',
-        textAlign: 'center',
-        width: 'calc(16.666% - 4px)',
-      },
-    });
-    this.styleManager.addStyle('tu-date-picker-pager', {
-      selector: '.tu-date-picker__years',
-      properties: {
-        alignItems: 'center',
+        color: 'var(--tu-text-secondary, #646566)',
         display: 'flex',
-        justifyContent: 'space-between',
-        margin: '8px 0',
+        fontSize: '12px',
+        fontWeight: '600',
+        lineHeight: '24px',
+        marginTop: '8px',
+        textAlign: 'center',
       },
     });
-    this.styleManager.addStyle('tu-date-picker-selected', {
-      selector: '.tu-date-picker__button--selected, .tu-date-picker__confirm',
+    this.styleManager.addStyle('tu-date-picker-native-label', {
+      selector: '.tu-date-picker__native-label',
+      properties: { flex: 1 },
+    });
+    this.styleManager.addStyle('tu-date-picker-native-wheel', {
+      selector: '.tu-date-picker__native-wheel',
+      properties: { display: 'block', height: '200px', width: '100%' },
+      media: {
+        '(max-height: 480px)': { height: '120px' },
+      },
+    });
+    this.styleManager.addStyle('tu-date-picker-native-option', {
+      selector: '.tu-date-picker__native-option',
+      properties: {
+        fontSize: '16px',
+        fontVariantNumeric: 'tabular-nums',
+        height: '40px',
+        lineHeight: '40px',
+        textAlign: 'center',
+      },
+    });
+    this.styleManager.addStyle('tu-date-picker-confirm', {
+      selector: '.tu-date-picker__confirm',
       properties: {
         background: 'var(--tu-primary, #1677ff)',
         color: '#ffffff',
@@ -179,26 +265,36 @@ class DatePickerControl extends Component<
       selector: '.tu-date-picker__actions',
       properties: {
         display: 'flex',
+        flexShrink: 0,
         flexWrap: 'wrap',
         justifyContent: 'flex-end',
-        marginTop: '10px',
+        marginTop: '12px',
       },
     });
     this.styleManager.addStyle('tu-date-picker-action', {
       selector: '.tu-date-picker__action',
-      properties: { marginLeft: '6px' },
+      properties: {
+        borderRadius: 'var(--tu-radius-md, 8px)',
+        marginLeft: '8px',
+        minHeight: '40px',
+        padding: '8px 14px',
+      },
     });
     this.styleManager.addStyle('tu-date-picker-status', {
       selector: '.tu-date-picker__status',
       properties: {
         color: 'var(--tu-text-secondary, #969799)',
-        marginTop: '8px',
+        marginTop: '4px',
       },
     });
     this.styleManager.addStyle('tu-date-picker-error', {
       selector: '.tu-date-picker__error',
       properties: { color: 'var(--tu-danger, #ff3141)', marginTop: '6px' },
     });
+  }
+
+  protected beforeMount(): void {
+    this.state.useWebLayout = typeof document !== 'undefined';
   }
 
   protected render(): VNode {
@@ -217,9 +313,8 @@ class DatePickerControl extends Component<
         ? '选择结束时间'
         : '选择开始时间'
       : '选择时间';
-    const prevDisabled = this.state.yearPage <= DATE_PICKER_MIN_YEAR;
-    const nextDisabled = this.state.yearPage >= DATE_PICKER_MAX_YEAR;
-    return h('div', { className: 'tu-date-picker' }, [
+    const rootClass = `tu-date-picker${this.state.useWebLayout ? ' tu-date-picker--web' : ''}`;
+    return h('div', { className: rootClass }, [
       h(
         'button',
         {
@@ -227,81 +322,29 @@ class DatePickerControl extends Component<
           className: `tu-date-picker__button tu-date-picker__trigger${disabled ? ' tu-date-picker__button--disabled' : ''}`,
           disabled: disabled,
         },
-        [`${trigger}`],
+        [
+          h('span', {}, [`${trigger}`]),
+          h('span', { className: 'tu-date-picker__chevron' }, []),
+        ],
         { click: () => this.onOpen() }
       ),
       h(
         'div',
-        { className: 'tu-date-picker__panel' },
+        { className: 'tu-date-picker__backdrop' },
+        [],
+        { click: () => this.onCancel() },
+        undefined,
+        { if: open }
+      ),
+      h(
+        'div',
+        {
+          className: `tu-date-picker__panel${open ? ' tu-date-picker__panel--open' : ''}`,
+          role: 'dialog',
+          title: `${title}`,
+        },
         [
           h('div', { className: 'tu-date-picker__title' }, [`${title}`]),
-          h(
-            'div',
-            { className: 'tu-date-picker__fields' },
-            each(
-              this.state.fields,
-              (field, index) =>
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: `tu-date-picker__button tu-date-picker__field${field.part === this.state.activePart ? ' tu-date-picker__button--selected' : ''}`,
-                    dataIndex: index,
-                  },
-                  [`${field.label}`],
-                  { click: (event) => this.onField(event) }
-                ),
-              (field) => field.part
-            )
-          ),
-          h(
-            'div',
-            { className: 'tu-date-picker__years' },
-            [
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: `tu-date-picker__button tu-date-picker__year-prev${prevDisabled ? ' tu-date-picker__button--disabled' : ''}`,
-                  disabled: prevDisabled,
-                },
-                ['上一组年份'],
-                { click: () => this.onYearPrev() }
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: `tu-date-picker__button tu-date-picker__year-next${nextDisabled ? ' tu-date-picker__button--disabled' : ''}`,
-                  disabled: nextDisabled,
-                },
-                ['下一组年份'],
-                { click: () => this.onYearNext() }
-              ),
-            ],
-            undefined,
-            undefined,
-            { show: this.state.activePart === 'year' }
-          ),
-          h(
-            'div',
-            { className: 'tu-date-picker__options' },
-            each(
-              this.state.options,
-              (option, index) =>
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: `tu-date-picker__button tu-date-picker__option${option.selected ? ' tu-date-picker__button--selected' : ''}`,
-                    dataIndex: index,
-                  },
-                  [`${option.label}`],
-                  { click: (event) => this.onOption(event) }
-                ),
-              (option) => option.value
-            )
-          ),
           h(
             'div',
             { className: 'tu-date-picker__status' },
@@ -309,6 +352,73 @@ class DatePickerControl extends Component<
             undefined,
             undefined,
             { show: choosingEnd }
+          ),
+          h(
+            'div',
+            {},
+            [
+              createComponent({
+                component: DatePickerWheels,
+                key: this.state.step,
+                props: { columns: this.state.columns },
+                emitters: { change: (value) => this.onWebChange(value) },
+              }),
+            ],
+            undefined,
+            undefined,
+            { if: open && this.state.useWebLayout }
+          ),
+          h(
+            'div',
+            {},
+            [
+              h(
+                'div',
+                { className: 'tu-date-picker__native-labels' },
+                each(
+                  this.state.columns,
+                  (column) =>
+                    h('span', { className: 'tu-date-picker__native-label' }, [
+                      `${column.label}`,
+                    ]),
+                  (column) => column.part
+                )
+              ),
+              h(
+                'picker-view',
+                {
+                  className: 'tu-date-picker__native-wheel',
+                  // 小程序的单表达式绑定保留原生数组类型。
+                  value: `${this.state.indices}`,
+                  indicatorStyle:
+                    'box-sizing: border-box; height: 40px; border-top: 1px solid #e5efff; border-bottom: 1px solid #e5efff; background: rgba(22, 119, 255, 0.06);',
+                  immediateChange: true,
+                },
+                each(
+                  this.state.columns,
+                  (column) =>
+                    h(
+                      'picker-view-column',
+                      {},
+                      each(
+                        column.options,
+                        (option) =>
+                          h(
+                            'div',
+                            { className: 'tu-date-picker__native-option' },
+                            [`${option.label}`]
+                          ),
+                        (option) => option.value
+                      )
+                    ),
+                  (column) => column.part
+                ),
+                { change: (event) => this.onNativeChange(event) }
+              ),
+            ],
+            undefined,
+            undefined,
+            { if: open && !this.state.useWebLayout }
           ),
           h(
             'div',
@@ -352,10 +462,7 @@ class DatePickerControl extends Component<
               { click: () => this.onConfirm() }
             ),
           ]),
-        ],
-        undefined,
-        undefined,
-        { if: open }
+        ]
       ),
     ]);
   }
@@ -386,13 +493,23 @@ class DatePickerControl extends Component<
 
   private onCancel(): void {
     if (this.state.step === 0) return;
-    this.setState({ step: 0 });
+    this.closeDraft();
     this.emit('cancel');
   }
 
   private onConfirm(): void {
-    const { step, draftMode, draftStart, draftValue } = this.state;
+    const { step, draftMode, draftStart, selection } = this.state;
     if (!step || this.isDisabled()) return;
+    const latest = { ...selection };
+    if (this.state.useWebLayout) {
+      for (const [part, value] of readDatePickerWheels(this.el)) {
+        latest[part] = value;
+      }
+    }
+    const draftValue = formatDatePickerValue(
+      clampDatePickerDay(latest),
+      draftMode
+    );
     if (this.props.range === 'range' && step === 1) {
       const end = parseDatePickerValue(this.props.end, draftMode);
       const next =
@@ -406,57 +523,58 @@ class DatePickerControl extends Component<
       this.setState({ error: '结束时间不能早于开始时间' });
       return;
     }
-    this.setState({ step: 0 });
+    this.closeDraft();
     if (step === 2) this.emit('change', [draftStart, draftValue]);
     else this.emit('change', draftValue);
   }
 
-  private onField(event: unknown): void {
-    if (!this.state.step) return;
-    const field = this.state.fields[optionIndex(event)];
-    if (!field) return;
+  private closeDraft(): void {
+    this.setState({ step: 0 });
+    if (!this.state.useWebLayout) return;
+    const root = this.el;
+    if (root instanceof HTMLElement) {
+      root
+        .querySelector<HTMLButtonElement>('.tu-date-picker__trigger')
+        ?.focus({ preventScroll: true });
+    }
+  }
+
+  private onWebChange(value: unknown): void {
+    if (!this.state.step || !Array.isArray(value)) return;
+    const column = this.state.columns.find(({ part }) => part === value[0]);
+    const option = column?.options.find(
+      ({ value: optionValue }) => optionValue === value[1]
+    );
+    if (
+      !column ||
+      !option ||
+      this.state.selection[column.part] === option.value
+    )
+      return;
     const { selection, draftMode } = this.state;
-    this.updateDraft(
-      selection,
-      field.part,
-      Math.floor(selection.year / 10) * 10,
-      draftMode
+    this.setState(
+      datePickerDraft(
+        draftMode,
+        setDatePickerPart(selection, column.part, option.value)
+      )
     );
   }
 
-  private onOption(event: unknown): void {
-    if (!this.state.step) return;
-    const option = this.state.options[optionIndex(event)];
-    if (!option) return;
-    const { selection, activePart, draftMode } = this.state;
-    const nextSelection = setDatePickerPart(
-      selection,
-      activePart,
-      option.value
-    );
-    const parts = datePickerParts(draftMode);
-    const nextPart = parts[parts.indexOf(activePart) + 1] || activePart;
-    this.updateDraft(
-      nextSelection,
-      nextPart,
-      Math.floor(nextSelection.year / 10) * 10,
-      draftMode
-    );
-  }
-
-  private onYearPrev(): void {
-    this.moveYears(-10);
-  }
-
-  private onYearNext(): void {
-    this.moveYears(10);
-  }
-
-  private moveYears(offset: number): void {
-    if (!this.state.step || this.state.activePart !== 'year') return;
-    const page = this.state.yearPage + offset;
-    if (page < DATE_PICKER_MIN_YEAR || page > DATE_PICKER_MAX_YEAR) return;
-    this.updateDraft(this.state.selection, 'year', page, this.state.draftMode);
+  private onNativeChange(event: unknown): void {
+    const indices = (event as { detail?: { value?: unknown } })?.detail?.value;
+    const { columns, draftMode, selection, step } = this.state;
+    if (!step || !Array.isArray(indices) || indices.length !== columns.length)
+      return;
+    const next = { ...selection };
+    for (const [index, column] of columns.entries()) {
+      const optionIndex = indices[index];
+      const option =
+        Number.isInteger(optionIndex) && column.options[optionIndex];
+      if (!option) return;
+      next[column.part] = option.value;
+    }
+    if (columns.every(({ part }) => next[part] === selection[part])) return;
+    this.setState(datePickerDraft(draftMode, clampDatePickerDay(next)));
   }
 
   private openDraft(
@@ -467,38 +585,11 @@ class DatePickerControl extends Component<
   ): void {
     const selection =
       parseDatePickerValue(value, mode) || currentDatePickerSelection();
-    this.updateDraft(
-      selection,
-      datePickerParts(mode)[0],
-      Math.floor(selection.year / 10) * 10,
-      mode
-    );
-    this.setState({ step, draftMode: mode, draftStart });
-  }
-
-  private updateDraft(
-    selection: DatePickerSelection,
-    activePart: DatePickerPart,
-    yearPage: number,
-    mode: TuDatePickerMode
-  ): void {
     this.setState({
-      selection,
-      activePart,
-      yearPage,
-      draftValue: formatDatePickerValue(selection, mode),
-      fields: datePickerParts(mode).map((part) => ({
-        part,
-        label: datePickerPartLabel(part, selection),
-      })),
-      options: datePickerOptions(activePart, selection, yearPage).map(
-        (option) => ({
-          value: option.value,
-          label: option.label,
-          selected: option.value === selection[activePart],
-        })
-      ),
-      error: '',
+      ...datePickerDraft(mode, selection),
+      step,
+      draftMode: mode,
+      draftStart,
     });
   }
 }

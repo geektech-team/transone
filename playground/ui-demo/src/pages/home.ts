@@ -16,6 +16,8 @@ import {
 } from 'transone';
 import {
   TuActionSheet,
+  TuAlert,
+  TuAvatar,
   TuBadge,
   TuButton,
   TuCell,
@@ -23,6 +25,7 @@ import {
   TuCheckbox,
   TuDatePicker,
   TuDateRangePicker,
+  TuDivider,
   TuEmpty,
   TuInput,
   TuModal,
@@ -31,9 +34,12 @@ import {
   TuProgress,
   TuRadio,
   TuSearchBar,
+  TuSkeleton,
+  TuStepper,
   TuSwitch,
   TuTabs,
   TuTag,
+  TuTextarea,
   TuToast,
   type TuPopupPosition,
   type TuToastPosition,
@@ -52,6 +58,10 @@ interface UiDemoState {
   text: string;
   dateValue: string;
   dateRange: [string, string];
+  notes: string;
+  quantity: number;
+  skeletonLoading: boolean;
+  noticeVisible: boolean;
   tags: TagItem[];
   popupVisible: boolean;
   popupPosition: TuPopupPosition;
@@ -85,6 +95,10 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
       text: '',
       dateValue: '2026-12-08',
       dateRange: ['2026-12-08', '2026-12-10'],
+      notes: '',
+      quantity: 1,
+      skeletonLoading: true,
+      noticeVisible: true,
       tags: [
         { id: 1, label: '标签一' },
         { id: 2, label: '标签二' },
@@ -496,6 +510,69 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
               component: TuDateRangePicker,
               props: { mode: 'date', value: this.state.dateRange },
               emitters: { change: (value) => this.handleDateRangeChange(value) },
+            }),
+          ],
+        }),
+
+        Div({
+          props: { className: 'demo-section' },
+          children: [
+            H2({
+              props: { className: 'demo-section-title' },
+              children: ['登记示例'],
+            }),
+            Div({
+              directions: { if: this.state.noticeVisible },
+              children: [
+                createComponent({
+                  component: TuAlert,
+                  props: {
+                    description: '备注最多 120 字，数量可选 0 到 10。',
+                    closable: true,
+                  },
+                  emitters: { close: () => this.dismissNotice() },
+                }),
+              ],
+            }),
+            P({ props: { className: 'demo-note' }, children: ['备注'] }),
+            createComponent({
+              component: TuTextarea,
+              props: {
+                value: this.state.notes,
+                maxlength: 120,
+                showCount: true,
+                placeholder: '填写登记备注',
+              },
+              emitters: { input: (value) => this.updateNotes(value) },
+            }),
+            P({ props: { className: 'demo-note' }, children: ['数量'] }),
+            createComponent({
+              component: TuStepper,
+              props: { value: this.state.quantity, max: 10 },
+              emitters: { change: (value) => this.updateQuantity(value) },
+            }),
+            createComponent({
+              component: TuDivider,
+              props: { label: '经办人' },
+            }),
+            createComponent({
+              component: TuSkeleton,
+              props: { loading: this.state.skeletonLoading, avatar: true, rows: 2 },
+              children: [
+                Div({
+                  props: { className: 'demo-row' },
+                  children: [
+                    createComponent({ component: TuAvatar, props: { text: '林' } }),
+                    Span({ children: ['林晓'] }),
+                  ],
+                }),
+              ],
+            }),
+            createComponent({
+              component: TuButton,
+              props: { size: 'small' },
+              children: [`${this.state.skeletonLoading ? '显示经办人' : '显示骨架屏'}`],
+              emitters: { click: () => this.toggleSkeleton() },
             }),
           ],
         }),
@@ -1056,6 +1133,22 @@ export class UiDemoPage extends Component<Record<string, never>, UiDemoState> {
 
   protected handleDateRangeChange(value: unknown): void {
     this.state.dateRange = value as [string, string];
+  }
+
+  protected updateNotes(value: unknown): void {
+    if (typeof value === 'string') this.state.notes = value;
+  }
+
+  protected updateQuantity(value: unknown): void {
+    if (typeof value === 'number') this.state.quantity = value;
+  }
+
+  protected toggleSkeleton(): void {
+    this.state.skeletonLoading = !this.state.skeletonLoading;
+  }
+
+  protected dismissNotice(): void {
+    this.state.noticeVisible = false;
   }
 
   @Bind()

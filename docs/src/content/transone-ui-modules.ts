@@ -38,10 +38,12 @@ export const uiComponentGroups: { title: string; items: LinkGridItem[] }[] = [
     title: '输入',
     items: [
       { title: 'TuInput 输入框', description: '支持文本、密码、数字与一键清空。', href: '/ui/input' },
+      { title: 'TuTextarea 多行输入框', description: '多行文本输入，支持长度限制和字符计数。', href: '/ui/textarea' },
+      { title: 'TuStepper 步进器', description: '按步长增减数值，可设定上下限。', href: '/ui/stepper' },
       { title: 'TuCheckbox 复选框', description: '支持圆角和直角外观。', href: '/ui/checkbox' },
       { title: 'TuRadio 单选框', description: '用于单选场景。', href: '/ui/radio' },
-      { title: 'TuDatePicker 时间选择器', description: '选择年份、月份、日期、时间或日期时间。', href: '/ui/date-picker' },
-      { title: 'TuDateRangePicker 时间范围选择器', description: '先确认开始值，再确认结束值。', href: '/ui/date-range-picker' },
+      { title: 'TuDatePicker 时间选择器', description: '通过滚轮选择年份、月份、日期、时间或日期时间。', href: '/ui/date-picker' },
+      { title: 'TuDateRangePicker 时间范围选择器', description: '分两步滚动选择开始值和结束值。', href: '/ui/date-range-picker' },
     ],
   },
   {
@@ -52,6 +54,8 @@ export const uiComponentGroups: { title: string; items: LinkGridItem[] }[] = [
       { title: 'TuCell 单元格', description: '默认铺满整行，展示标题、说明和右侧值。', href: '/ui/cell' },
       { title: 'TuProgress 进度条', description: '支持进度动画及内外部百分比文案。', href: '/ui/progress' },
       { title: 'TuEmpty 空状态', description: '支持占位图形、主副文案和操作插槽。', href: '/ui/empty' },
+      { title: 'TuAvatar 头像', description: '显示图片头像，加载失败时显示文字。', href: '/ui/avatar' },
+      { title: 'TuSkeleton 骨架屏', description: '加载期间展示文本和头像占位。', href: '/ui/skeleton' },
     ],
   },
   {
@@ -60,6 +64,7 @@ export const uiComponentGroups: { title: string; items: LinkGridItem[] }[] = [
       { title: 'TuSearchBar 搜索栏', description: '支持搜索、清空与取消。', href: '/ui/search-bar' },
       { title: 'TuTabs 标签页', description: '横向选项导航，可均分宽度。', href: '/ui/tabs' },
       { title: 'TuNavbar 导航栏', description: '支持左右操作、居中标题和吸顶。', href: '/ui/navbar' },
+      { title: 'TuDivider 分割线', description: '铺满整行的水平分割线，可带居中标签。', href: '/ui/divider' },
     ],
   },
   {
@@ -69,6 +74,7 @@ export const uiComponentGroups: { title: string; items: LinkGridItem[] }[] = [
       { title: 'TuToast 轻提示', description: '支持顶部、居中和底部提示。', href: '/ui/toast' },
       { title: 'TuModal 确认弹窗', description: '支持确认、取消及关闭。', href: '/ui/modal' },
       { title: 'TuActionSheet 动作面板', description: '在底部显示可选择的动作列表。', href: '/ui/action-sheet' },
+      { title: 'TuAlert 行内提示', description: '在内容区域显示状态，可提供关闭按钮。', href: '/ui/alert' },
     ],
   },
 ];
@@ -701,7 +707,7 @@ const datePickerFormats = [
 export const uiDatePickerPage: DocPage = {
   path: '/ui/date-picker',
   title: 'TuDatePicker 时间选择器',
-  description: '选择年份、月份、日期、时间或日期时间，确认后回传格式化字符串。',
+  description: '选择年份、月份、日期、时间或日期时间，确认后回传格式化字符串。小程序和宽度小于 768 CSS px 的 Web 使用底部面板，较宽的 Web 使用贴靠触发按钮的下拉面板。',
   section: 'ui',
   order: 8,
   body: [
@@ -709,7 +715,8 @@ export const uiDatePickerPage: DocPage = {
     paragraph('使用 ', inlineCode('mode'), ' 设置选择粒度。确认后，父组件可通过 ', inlineCode('change'), ' 更新受控值。'),
     heading(2, '选择模式'),
     table(['模式', '选择内容', '值格式', '示例'], datePickerFormats),
-    paragraph('年份可在 1900 至 2100 年之间选择。打开时显示当前值，未设置时使用本地当前日期和时间。点击面板上的年、月、日、时、分可切换要修改的字段。'),
+    paragraph('每列可独立滚动，停在中央选中区的值会被选中。年份可在 1900 至 2100 年之间连续滚动。打开时定位到当前值，未设置时使用本地当前日期和时间。'),
+    paragraph('在 Web 上聚焦滚轮列后，可用上下方向键逐项调整，或按 Home、End 跳到首项和末项。'),
     apiTable('属性', [
       { name: 'mode', type: datePickerModes, description: '选择粒度，默认 date。' },
       { name: 'value', type: 'string', description: '受控值，格式与 mode 一致。' },
@@ -736,12 +743,12 @@ export const uiDatePickerPage: DocPage = {
 export const uiDateRangePickerPage: DocPage = {
   path: '/ui/date-range-picker',
   title: 'TuDateRangePicker 时间范围选择器',
-  description: '按开始和结束两步选择时间范围，完成后回传有序值。',
+  description: '按开始和结束两步选择时间范围，完成后回传有序值。小程序和宽度小于 768 CSS px 的 Web 使用底部面板，较宽的 Web 使用贴靠触发按钮的下拉面板。',
   section: 'ui',
   order: 9,
   body: [
     heading(1, 'TuDateRangePicker'),
-    paragraph('选择左侧的开始值，点「下一步」进入右侧的结束值。选择结束值时，可以点「上一步」修改开始值。结束值可以等于或晚于开始值。'),
+    paragraph('滚动选择开始值，点「下一步」进入结束值。每一步均以滚轮中央选中区的值为准。选择结束值时，可以点「上一步」修改开始值。结束值可以等于或晚于开始值。'),
     paragraph('两项都确认后触发 ', inlineCode('change'), '，回传 ', inlineCode('[开始值, 结束值]'), '。中途取消会保留上一次确认的范围。'),
     paragraph('支持与 ', link('TuDatePicker', '/ui/date-picker'), ' 相同的选择模式及值格式。'),
     paragraph('单独选择时间时，起止值按同一天的时分排序。跨天范围使用 ', inlineCode('datetime'), ' 模式。'),

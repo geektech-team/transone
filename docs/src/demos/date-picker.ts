@@ -25,6 +25,22 @@ abstract class DatePickerDemo<Value extends PickerValue> extends DemoHost<DemoSt
     return { active: 2, values: {} };
   }
 
+  protected initStyles(): void {
+    super.initStyles();
+    this.styleManager.addStyle('tu-demo-date-picker', {
+      selector: '.tu-demo.tu-demo--date-picker',
+      properties: { overflow: 'visible' },
+    });
+    this.styleManager.addStyle('tu-demo-date-picker-note', {
+      selector: '.tu-demo--date-picker .tu-demo__note',
+      properties: { borderRadius: '0 0 11px 11px' },
+    });
+  }
+
+  protected demoClassName(): string {
+    return `${super.demoClassName()} tu-demo--date-picker`;
+  }
+
   protected renderDemo(): VNode {
     const { active, values } = this.state;
     const { mode } = MODES[active];

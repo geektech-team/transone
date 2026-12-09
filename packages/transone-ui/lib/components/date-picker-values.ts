@@ -2,6 +2,13 @@ export type TuDatePickerMode = 'year' | 'month' | 'date' | 'time' | 'datetime';
 export type DatePickerPart = 'year' | 'month' | 'day' | 'hour' | 'minute';
 export type DatePickerSelection = Record<DatePickerPart, number>;
 
+export interface DatePickerWheelColumn {
+  part: DatePickerPart;
+  label: string;
+  index: number;
+  options: Array<{ value: number; label: string }>;
+}
+
 export const DATE_PICKER_MIN_YEAR = 1900;
 export const DATE_PICKER_MAX_YEAR = 2100;
 
@@ -114,51 +121,54 @@ export function setDatePickerPart(
   part: DatePickerPart,
   value: number
 ): DatePickerSelection {
-  const next = { ...selection, [part]: value };
-  if (part === 'year' || part === 'month') {
-    next.day = Math.min(next.day, daysInMonth(next.year, next.month));
-  }
-  return next;
+  return clampDatePickerDay({ ...selection, [part]: value });
 }
 
-export function datePickerOptions(
-  part: DatePickerPart,
-  selection: DatePickerSelection,
-  yearPage: number
-): Array<{ value: number; label: string }> {
-  let first: number;
-  let last: number;
-  switch (part) {
-    case 'year':
-      first = Math.max(DATE_PICKER_MIN_YEAR, yearPage);
-      last = Math.min(DATE_PICKER_MAX_YEAR, yearPage + 9);
-      break;
-    case 'month':
-      first = 1;
-      last = 12;
-      break;
-    case 'day':
-      first = 1;
-      last = daysInMonth(selection.year, selection.month);
-      break;
-    case 'hour':
-      first = 0;
-      last = 23;
-      break;
-    case 'minute':
-      first = 0;
-      last = 59;
-      break;
-  }
-  return Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => {
+export function clampDatePickerDay(
+  selection: DatePickerSelection
+): DatePickerSelection {
+  return {
+    ...selection,
+    day: Math.min(selection.day, daysInMonth(selection.year, selection.month)),
+  };
+}
+
+function wheelOptions(first: number, last: number, pad = false) {
+  return Array.from({ length: last - first + 1 }, (_, index) => {
     const value = first + index;
-    return { value, label: String(value) };
+    return { value, label: pad ? twoDigits(value) : String(value) };
   });
 }
 
-export function datePickerPartLabel(
+const optionsByPart = {
+  year: wheelOptions(DATE_PICKER_MIN_YEAR, DATE_PICKER_MAX_YEAR),
+  month: wheelOptions(1, 12, true),
+  day: wheelOptions(1, 31, true),
+  hour: wheelOptions(0, 23, true),
+  minute: wheelOptions(0, 59, true),
+};
+
+export function datePickerOptions(
   part: DatePickerPart,
   selection: DatePickerSelection
-): string {
-  return `${selection[part]}${partUnits[part]}`;
+): Array<{ value: number; label: string }> {
+  const options = optionsByPart[part];
+  return part === 'day'
+    ? options.slice(0, daysInMonth(selection.year, selection.month))
+    : options;
+}
+
+export function datePickerColumns(
+  mode: TuDatePickerMode,
+  selection: DatePickerSelection
+): DatePickerWheelColumn[] {
+  return datePickerParts(mode).map((part) => {
+    const options = datePickerOptions(part, selection);
+    return {
+      part,
+      label: partUnits[part],
+      index: options.findIndex((option) => option.value === selection[part]),
+      options,
+    };
+  });
 }

@@ -47,6 +47,14 @@ import {
   uiNavbarPage,
 } from './transone-ui-modules';
 import {
+  uiAlertPage,
+  uiAvatarPage,
+  uiDividerPage,
+  uiSkeletonPage,
+  uiStepperPage,
+  uiTextareaPage,
+} from './transone-ui-foundations';
+import {
   chartLandingPage,
   chartGettingStartedPage,
   chartArchitecturePage,
@@ -104,6 +112,8 @@ export const docsPages: DocPage[] = [
   uiButtonPage,
   uiSwitchPage,
   uiInputPage,
+  uiTextareaPage,
+  uiStepperPage,
   uiCheckboxPage,
   uiRadioPage,
   uiDatePickerPage,
@@ -113,13 +123,17 @@ export const docsPages: DocPage[] = [
   uiCellPage,
   uiProgressPage,
   uiEmptyPage,
+  uiAvatarPage,
+  uiSkeletonPage,
   uiSearchBarPage,
   uiTabsPage,
   uiNavbarPage,
+  uiDividerPage,
   uiPopupPage,
   uiToastPage,
   uiModalPage,
   uiActionSheetPage,
+  uiAlertPage,
   // ---- transone-chart 图表库（父菜单 /chart/）----
   chartLandingPage,
   chartGettingStartedPage,
