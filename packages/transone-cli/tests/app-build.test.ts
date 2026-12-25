@@ -225,3 +225,44 @@ it.each([
   expect(JSON.parse(readFileSync(join(result.outDir, resources, 'transone.config.json'), 'utf8')))
     .toEqual({ host: 'https://api.test' });
 });
+
+describe('native views as a platform entry', () => {
+  const nativeViews = { sourceDir: 'src', root: 'FamilyView', tabs: [{id:'home', title:'Home'}] };
+  it('adds only platform sources and configures native tabs, resources and networking', async () => {
+    const root = makeRoot();
+    writeFileSync(join(root, 'src/Family.swift'), 'import SwiftUI\nstruct FamilyView: View { var body: some View { Text("Home") } }');
+    writeFileSync(join(root, 'src/Family.kt'), 'package com.transone.app\n@androidx.compose.runtime.Composable fun FamilyView() {}');
+    const config = { app: { host:'http://10.0.2.2:3100', nativeViews } };
+    const ios = await build({root, target:'app-ios', config});
+    const swift = readFileSync(join(ios.outDir, 'TransOneApp/ContentView.swift'), 'utf8');
+    expect(swift).toContain('FamilyView()');
+    expect(swift).toContain('content("home")');
+    const pbx = readFileSync(join(ios.outDir, 'TransOneApp.xcodeproj/project.pbxproj'), 'utf8');
+    expect(pbx).toContain('path = Family.swift');
+    expect(pbx).toContain('path = Assets;');
+    expect(pbx).not.toContain('Family.kt');
+    const android = await build({root, target:'app-android', config});
+    const main = join(android.outDir,'app/src/main');
+    const activity = readFileSync(join(main, 'java/com/transone/app/MainActivity.kt'),'utf8');
+    expect(activity).toContain('FamilyView()');
+    expect(activity).toContain('NavigationBarItem(');
+    expect(readFileSync(join(main,'res/xml/transone_network.xml'),'utf8')).toContain('<domain>10.0.2.2</domain>');
+    const manifest = readFileSync(join(main, 'AndroidManifest.xml'), 'utf8');
+    expect(manifest).toContain('android.permission.INTERNET');
+    expect(manifest).toContain('NoActionBar');
+    expect(manifest).toContain('adjustResize');
+    for (const resource of [join(ios.outDir,'TransOneApp/Assets'),join(main,'assets')]) {
+      expect(JSON.parse(readFileSync(join(resource,'transone.config.json'),'utf8'))).toEqual({host:config.app.host});
+    }
+  });
+
+  it('rejects malformed sources, conflicting roots and duplicate tabs before publication', async () => {
+    const root = makeRoot();
+    const generate = (views: typeof nativeViews) => build({root, target:'app-ios', config:{app:{nativeViews:views}}});
+    await expect(generate(nativeViews)).rejects.toThrow(/No .swift files/);
+    await expect(generate({...nativeViews, root:'Test()'})).rejects.toThrow(/root identifier/);
+    await expect(generate({...nativeViews, tabs:[...nativeViews.tabs,...nativeViews.tabs]})).rejects.toThrow(/unique ids/);
+    writeFileSync(join(root,'src/ContentView.swift'),'');
+    await expect(generate(nativeViews)).rejects.toThrow(/reserved/);
+  });
+});

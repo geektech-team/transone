@@ -192,3 +192,9 @@ Use `reportComponents(options)` and `formatComponentSelectionReport(report)` fro
 
 Web, Mini Program, App and library builds complete their staging output before replacing the destination. Failures preserve previous output, publication failures attempt rollback, and cleanup only removes paths owned by that build.
 See the [diagnostics and cleanup guide](../../docs/reliability.md).
+
+### Shared resources and native views
+
+Mini program configs accept `assets` (output path to source file), `bundles` (output .js path to a CommonJS entry and optional Bun define map), `globalStyle` (a stylesheet in publicDir), and `preserveFiles` (developer tool project settings only). Keep secrets out of client bundles.
+
+For platform APIs, configure `app['app-ios'].nativeViews` or `app['app-android'].nativeViews` with a sourceDir and a parameterless root view. The compiler includes top-level Swift or Kotlin sources and generates the app entry, project, optional PNG icon and optional TransOneTabs navigation. Kotlin source files use the bundleId as their package. Without nativeViews the regular TypeScript component compiler runs. Do not combine nativeViews and pages on the same platform. See the [configuration examples](./README.zh-CN.md#构建资源与平台视图). Use Xcode or Android Studio to compile the generated projects.

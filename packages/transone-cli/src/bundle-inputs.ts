@@ -5,15 +5,29 @@ import type { BunPlugin, BuildOutput } from 'bun';
 /** Observe the real bundler graph, including JS, styles, assets and side effects. */
 export function createBundleInputTracker() {
   const inputs = new Set<string>();
+  const cssAssets = new Set<string>();
   const plugin: BunPlugin = {
     name: 'transone-build-inputs',
     setup(build) {
-      // Returning undefined lets the platform/style loaders continue unchanged.
-      // This also captures file inputs on Bun versions without metafile support.
-      build.onLoad({ filter: /.*/, namespace: 'file' }, ({ path }) => {
-        inputs.add(resolve(path));
-        return undefined;
-      });
+      // Let Bun's asset loader handle binary files directly. In particular,
+      // intercepting CSS url() fonts in onLoad can crash Bun's CSS bundler.
+      build.onLoad(
+        { filter: /\.(?:[cm]?[jt]sx?|css|json)$/i, namespace: 'file' },
+        ({ path }) => {
+          inputs.add(resolve(path));
+          return undefined;
+        }
+      );
+      // Older Bun releases have no metafile. Record CSS file references at
+      // resolution time so these inputs are still protected when publishing.
+      build.onResolve(
+        { filter: /\.[^./]+$/, namespace: 'file' },
+        ({ importer, resolveDir, path }) => {
+          if (/\.css$/i.test(importer))
+            cssAssets.add(resolve(resolveDir, path.split(/[?#]/, 1)[0]));
+          return undefined;
+        }
+      );
     },
   };
   return {
@@ -43,6 +57,7 @@ export function createBundleInputTracker() {
         }
       }
       if (!result.metafile) {
+        for (const asset of cssAssets) if (existsSync(asset)) inputs.add(asset);
         // Older Bun versions lack metadata and may skip loading unused imports.
         // Scan only files already observed by the bundler; no second TS program.
         for (const file of [...inputs]) {

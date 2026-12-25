@@ -163,12 +163,19 @@ export interface NativeScreen {
   program?: NativeProgram;
 }
 
+export interface NativeSourceSet {
+  views: NonNullable<ResolvedAppConfig['nativeViews']>;
+  names: string[];
+  files: Record<string, string | Uint8Array>;
+  assets: boolean;
+}
+
 export interface NativeDialect {
   readonly id: 'app-ios' | 'app-android' | 'app-harmony';
   readonly label: string;
   readonly resourceDirectory: string;
   generateProject(
-    screen: NativeScreen,
+    screen: NativeScreen | NativeSourceSet,
     config: ResolvedAppConfig
   ): Record<string, string | Uint8Array>;
 }

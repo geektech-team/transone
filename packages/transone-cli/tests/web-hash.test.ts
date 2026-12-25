@@ -67,6 +67,31 @@ describe('web build JavaScript content hashes', () => {
     expect(scriptSource(join(second.outDir, 'index.html'))).toBe(firstSource);
   });
 
+  it('loads dynamic imports from separate hashed chunks without injecting them into HTML', async () => {
+    const root = makeRoot();
+    writeEntry(root, 'src/main.ts', 'main');
+    const entry = join(root, 'src/main.ts');
+    writeFileSync(entry, "export const load = () => import('./lazy');", {
+      flag: 'a',
+    });
+    writeFileSync(
+      join(root, 'src/lazy.ts'),
+      'export const value = "lazy-only";'
+    );
+    const { outDir, assetsBuilt } = await build({ root });
+    const html = join(outDir, 'index.html');
+    const script = readFileSync(resolve(outDir, scriptSource(html)), 'utf8');
+    const chunk = script.match(
+      /import\(\s*["'](\.\/[^"']+-[A-Za-z0-9]+\.js)["']\s*\)/
+    );
+    expect(chunk).not.toBeNull();
+    expect(script).not.toContain('lazy-only');
+    expect(readFileSync(html, 'utf8')).not.toContain(chunk![1]);
+    const path = resolve(outDir, chunk![1]);
+    expect(assetsBuilt).toContain(path);
+    expect(readFileSync(path, 'utf8')).toContain('lazy-only');
+  });
+
   it('changes the asset URL when code changes and removes the old artifact', async () => {
     const root = makeRoot();
     writeEntry(root, 'src/main.ts', 'before-edit');

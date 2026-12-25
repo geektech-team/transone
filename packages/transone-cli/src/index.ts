@@ -15,6 +15,8 @@ export type { CreateProjectOptions, CreateProjectResult } from './create';
 export { startDevServer } from './server';
 export type { StartDevServerOptions } from './server';
 export type {
+  AppConfig,
+  NativeViewsConfig,
   BuildOptions,
   BuildResult,
   BuildConfig,

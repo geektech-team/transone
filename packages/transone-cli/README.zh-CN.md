@@ -79,3 +79,54 @@ CLI 包的 `reportComponents(options)` 可单独读取结构化报告，`formatC
 
 Web、小程序、App 与库构建在临时目录完整生成成功后再切换输出。失败保留旧产物，切换失败尝试回滚；只清理本次拥有的工作目录。
 详见[诊断与清理](../../docs/reliability.md)。
+
+## 构建资源与平台视图
+
+微信小程序可以在 `transone.config.ts` 声明共享模块和静态文件。框架会在同一次构建中写入页面、公共模块和样式，失败时保留原有输出。
+
+```ts
+mp: {
+  publicDir: 'mini-public',
+  assets: { 'images/cover.jpg': 'src/assets/cover.jpg' },
+  bundles: {
+    'shared.js': {
+      entry: 'src/mini/controller.ts',
+      define: { API_ORIGIN: JSON.stringify('https://api.example.com') },
+    },
+  },
+  globalStyle: 'theme.wxss',
+  preserveFiles: ['project.config.json', 'project.private.config.json'],
+}
+```
+
+`assets` 和 `bundles` 的键是产物相对路径，源路径相对于项目根目录。页面可用 `require('../../shared.js')` 调用 CommonJS 共享模块。`define` 按 Bun 的表达式规则替换常量，只能放公开配置。`globalStyle` 引用静态目录中的样式文件。`preserveFiles` 仅允许开发工具项目配置，保留已有文件时它的 appId 会优先于配置文件。CI 首次构建会按当前配置生成项目。
+
+原生应用默认仍编译 TypeScript 组件。需要调用系统相机、图形或存储 API 时，可按平台配置 `nativeViews`，让 CLI 直接生成调用原生视图的 SwiftUI 或 Jetpack Compose 工程。该入口和同一平台的 `pages` 互斥。
+
+```ts
+app: {
+  'app-ios': {
+    appName: 'Family',
+    bundleId: 'com.example.family',
+    host: 'https://api.example.com',
+    nativeViews: {
+      sourceDir: 'src/ios',
+      root: 'FamilyRoot',
+      icon: 'icons/app-1024.png',
+      tabs: [{ id: 'home', title: '首页', icon: 'house' }],
+    },
+  },
+  'app-android': {
+    appName: 'Family',
+    bundleId: 'com.example.family',
+    host: 'https://api.example.com',
+    nativeViews: {
+      sourceDir: 'src/android',
+      root: 'FamilyRoot',
+      tabs: [{ id: 'home', title: '首页', icon: 'Home' }],
+    },
+  },
+}
+```
+
+各平台分别读取源码目录顶层的 `.swift` 或 `.kt` 文件。根视图是无参的 SwiftUI View 或与 bundleId 同包的 Composable 函数。提供 tabs 后可调用 `TransOneTabs(selection: $page) { id in ... }` 或 `TransOneTabs { id -> ... }`。图标分别使用 SF Symbols 名称和 Compose Material Icons Core 的标识符。应用图标使用 PNG，iOS 需要 1024 × 1024。接口地址写入资源目录的 transone.config.json，iOS 资源位于 Bundle 的 Assets 子目录，Android 使用 AssetManager。工程生成后可在 Xcode 或 Android Studio 编译和签名。请在源目录修改代码，每次生成会替换输出目录。

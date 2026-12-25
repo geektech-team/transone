@@ -327,9 +327,11 @@ async function createServerInstance(
   const server = Bun.serve({
     hostname: config.server.host,
     port: config.server.port,
-    fetch: async (request) => {
+    fetch: async (request, server) => {
       const reloadResponse = liveReload?.handleRequest(request);
       if (reloadResponse) {
+        // EventSource can be idle between edits. Keep ordinary HTTP timeouts.
+        server.timeout(request, 0);
         return reloadResponse;
       }
       return (

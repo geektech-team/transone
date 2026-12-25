@@ -13,6 +13,8 @@ export async function buildWebBundle(
   const inputs = createBundleInputTracker();
   let stylesPlugin = createWebStylesPlugin(new Set(), components?.transform);
   const buildOptions = {
+    // Keep import() boundaries in both the development and production ESM builds.
+    splitting: true,
     ...inMemoryOptions,
     metafile: true,
     ...(components?.active ? { entrypoints: [components.entrypoint] } : {}),

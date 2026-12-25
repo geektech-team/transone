@@ -19,10 +19,28 @@ export {
   TARGET_TYPES,
 } from './target/types';
 
+/** Native components can own platform APIs outside the static TS component subset. */
+export interface NativeViewsConfig {
+  sourceDir: string;
+  root: string;
+  icon?: string;
+  tabs?: { id: string; title: string; icon?: string }[];
+}
+
+interface MiniProgramResources {
+  /** Additional shared CJS modules keyed by output path. */
+  bundles?: Record<string, { entry: string; define?: Record<string, string> }>;
+  /** Extra static files keyed by output path. */
+  assets?: Record<string, string>;
+  globalStyle?: string;
+  preserveFiles?: string[];
+}
+
 /** 原生 App 目标通用配置。 */
 export interface AppConfig {
   /** 接口请求基础地址（http/https）；平台配置可覆盖。 */
   host?: string;
+  nativeViews?: NativeViewsConfig;
   appName?: string;
   bundleId?: string;
   outDir?: string;
@@ -41,6 +59,7 @@ export type UserAppConfig =
 export interface ResolvedAppConfig {
   /** 接口请求基础地址（http/https）；平台配置可覆盖。 */
   host?: string;
+  nativeViews?: NativeViewsConfig;
   appName: string;
   bundleId: string;
   outDir: string;
@@ -56,7 +75,7 @@ export interface ProxyOptions {
 }
 
 /** 小程序目标端通用配置（--target mp-*）。 */
-export interface MiniProgramConfig {
+export interface MiniProgramConfig extends MiniProgramResources {
   /** 接口请求基础地址（http/https）；平台配置可覆盖。 */
   host?: string;
   /** 小程序 appid；默认 "touristappid"（平台开发工具测试号/占位 ID）。 */
@@ -83,7 +102,7 @@ export interface MiniProgramConfig {
   globalData?: Record<string, unknown>;
 }
 
-export interface ResolvedMiniProgramConfig {
+export interface ResolvedMiniProgramConfig extends MiniProgramResources {
   /** 接口请求基础地址（http/https）；平台配置可覆盖。 */
   host?: string;
   appId: string;

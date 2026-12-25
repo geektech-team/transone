@@ -37,7 +37,7 @@
     },
     "packages/transone-cli": {
       "name": "transone-cli",
-      "version": "0.15.3",
+      "version": "0.16.0",
       "bin": {
         "transone": "bin/transone.ts",
       },

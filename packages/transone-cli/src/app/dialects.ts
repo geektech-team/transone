@@ -1,3 +1,4 @@
+import { composeTabs, swiftViews, xcodeFiles } from './native-views';
 import type {
   NativeAction,
   NativeDialect,
@@ -88,14 +89,18 @@ export const IOS_DIALECT: NativeDialect = {
   generateProject(screen, config) {
     return {
       'TransOneApp/TransOneApp.swift': `import SwiftUI\n\n@main struct TransOneApp: App { var body: some Scene { WindowGroup { ContentView() } } }\n`,
-      'TransOneApp/ContentView.swift': screen.program ? `import SwiftUI\nimport Foundation\n\n${nativeRuntimeSource(screen,'swift')}\nfinal class TnModel: ObservableObject {\n  @Published var revision = 0\n  let runtime = TnRuntime()\n  init() { runtime.changed = { [weak self] in self?.revision += 1 } }\n}\nstruct ContentView: View {\n  @StateObject private var model = TnModel()\n  var body: some View {\n    let runtime = model.runtime\n${viewNode(screen.root, 'swift', true)}\n      .onAppear { do { try runtime.mount() } catch { print(error) } }\n      .onDisappear { do { try runtime.unmount() } catch { print(error) } }\n  }\n}\n` : `import SwiftUI\n\nstruct ContentView: View {\n${swiftState(screen)}\n  var body: some View {\n${viewNode(screen.root, 'swift', false)}\n  }\n}\n`,
-      'TransOneApp.xcodeproj/project.pbxproj': xcodeProject(config),
+      'TransOneApp/ContentView.swift': 'views' in screen ? swiftViews(screen.views) : screen.program ? `import SwiftUI\nimport Foundation\n\n${nativeRuntimeSource(screen,'swift')}\nfinal class TnModel: ObservableObject {\n  @Published var revision = 0\n  let runtime = TnRuntime()\n  init() { runtime.changed = { [weak self] in self?.revision += 1 } }\n}\nstruct ContentView: View {\n  @StateObject private var model = TnModel()\n  var body: some View {\n    let runtime = model.runtime\n${viewNode(screen.root, 'swift', true)}\n      .onAppear { do { try runtime.mount() } catch { print(error) } }\n      .onDisappear { do { try runtime.unmount() } catch { print(error) } }\n  }\n}\n` : `import SwiftUI\n\nstruct ContentView: View {\n${swiftState(screen)}\n  var body: some View {\n${viewNode(screen.root, 'swift', false)}\n  }\n}\n`,
+      'TransOneApp.xcodeproj/project.pbxproj': xcodeProject(config, 'views' in screen ? screen.names : [], 'views' in screen && screen.assets),
       'TransOneApp/Assets.xcassets/Contents.json': '{"info":{"author":"xcode","version":1}}\n',
     };
   },
 };
 
-function xcodeProject(config: { appName: string; bundleId: string; minPlatformVersion: string }): string {
+function xcodeProject(config: import('../types').ResolvedAppConfig, sources: string[], assets: boolean): string {
+  const icon = !!config.nativeViews?.icon;
+  const native = xcodeFiles(sources, icon, assets);
+  const settings = (icon ? 'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ' : '') +
+    (config.nativeViews ? 'INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; ' : 'CODE_SIGNING_ALLOWED = NO; ');
   const escapedName = config.appName.replace(/"/g, '\\"');
   return `// !$*UTF8*$!
 {
@@ -107,17 +112,19 @@ function xcodeProject(config: { appName: string; bundleId: string; minPlatformVe
 /* Begin PBXBuildFile section */
     A00100000000000000000001 /* TransOneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00100000000000000000011 /* TransOneApp.swift */; };
     A00100000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00100000000000000000012 /* ContentView.swift */; };
+${native.build}
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
     A00100000000000000000011 /* TransOneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransOneApp.swift; sourceTree = "<group>"; };
     A00100000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
     A00100000000000000000013 /* TransOneApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TransOneApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+${native.references}
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
     A00100000000000000000021 = {isa = PBXGroup; children = (A00100000000000000000022 /* TransOneApp */, A00100000000000000000023 /* Products */, ); sourceTree = "<group>"; };
-    A00100000000000000000022 /* TransOneApp */ = {isa = PBXGroup; children = (A00100000000000000000011 /* TransOneApp.swift */, A00100000000000000000012 /* ContentView.swift */, ); path = TransOneApp; sourceTree = "<group>"; };
+    A00100000000000000000022 /* TransOneApp */ = {isa = PBXGroup; children = (A00100000000000000000011 /* TransOneApp.swift */, A00100000000000000000012 /* ContentView.swift */, ${native.group}); path = TransOneApp; sourceTree = "<group>"; };
     A00100000000000000000023 /* Products */ = {isa = PBXGroup; children = (A00100000000000000000013 /* TransOneApp.app */, ); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -130,11 +137,11 @@ function xcodeProject(config: { appName: string; bundleId: string; minPlatformVe
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-    A00100000000000000000034 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    A00100000000000000000034 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (${native.resources}); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-    A00100000000000000000032 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00100000000000000000001 /* TransOneApp.swift in Sources */, A00100000000000000000002 /* ContentView.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
+    A00100000000000000000032 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00100000000000000000001 /* TransOneApp.swift in Sources */, A00100000000000000000002 /* ContentView.swift in Sources */, ${native.sources}); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -144,8 +151,8 @@ function xcodeProject(config: { appName: string; bundleId: string; minPlatformVe
 /* Begin XCBuildConfiguration section */
     A00100000000000000000061 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; }; name = Debug; };
     A00100000000000000000062 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; }; name = Release; };
-    A00100000000000000000063 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; CODE_SIGNING_ALLOWED = NO; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = ${config.minPlatformVersion}; PRODUCT_BUNDLE_IDENTIFIER = ${config.bundleId}; PRODUCT_NAME = "${escapedName}"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-    A00100000000000000000064 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; CODE_SIGNING_ALLOWED = NO; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = ${config.minPlatformVersion}; PRODUCT_BUNDLE_IDENTIFIER = ${config.bundleId}; PRODUCT_NAME = "${escapedName}"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+    A00100000000000000000063 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; ${settings}GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = ${config.minPlatformVersion}; PRODUCT_BUNDLE_IDENTIFIER = ${config.bundleId}; PRODUCT_NAME = "${escapedName}"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+    A00100000000000000000064 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; ${settings}GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = ${config.minPlatformVersion}; PRODUCT_BUNDLE_IDENTIFIER = ${config.bundleId}; PRODUCT_NAME = "${escapedName}"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -168,7 +175,7 @@ export const ANDROID_DIALECT: NativeDialect = {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/"/g, '&quot;');
-    const content = screen.program
+    const content = 'views' in screen ? '      ' + screen.views.root + '()' : screen.program
       ? `      val runtime = remember { TnRuntime() }
       var revision by remember { mutableStateOf(0) }
       DisposableEffect(runtime) {
@@ -238,12 +245,12 @@ android {
 dependencies {
   implementation(platform("androidx.compose:compose-bom:2024.06.00"))
   implementation("androidx.activity:activity-compose:1.9.0")
-  implementation("androidx.compose.material3:material3")
+  implementation("androidx.compose.material3:material3")${config.nativeViews?.tabs ? '\n  implementation("androidx.compose.material:material-icons-core")' : ''}
 }
 `,
       'app/src/main/AndroidManifest.xml': `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:label="${label}">
-    <activity android:name=".MainActivity" android:exported="true">
+${config.host ? '  <uses-permission android:name="android.permission.INTERNET"/>\n' : ''}  <application android:label="${label}"${config.nativeViews ? ' android:theme="@android:style/Theme.Material.Light.NoActionBar"' : ''}${config.nativeViews?.icon ? ' android:icon="@mipmap/ic_launcher"' : ''}${config.nativeViews && config.host?.startsWith('http:') ? ' android:networkSecurityConfig="@xml/transone_network"' : ''}>
+    <activity android:name=".MainActivity" android:exported="true"${config.nativeViews ? ' android:windowSoftInputMode="adjustResize"' : ''}>
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
@@ -273,7 +280,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.*
-${screen.program ? nativeRuntimeSource(screen, 'kotlin') : ''}
+${'views' in screen ? composeTabs(screen.views) : screen.program ? nativeRuntimeSource(screen, 'kotlin') : ''}
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: android.os.Bundle?) {
     super.onCreate(savedInstanceState)
@@ -290,6 +297,7 @@ ${content}
 export const HARMONY_DIALECT: NativeDialect = {
   id: 'app-harmony', label: 'HarmonyOS 原生 App（ArkUI）', resourceDirectory: 'entry/src/main/resources/rawfile',
   generateProject(screen, config) {
+    if ('views' in screen) throw new Error('nativeViews is not supported on HarmonyOS');
     const json = (value: object) => JSON.stringify(value, null, 2) + '\n';
     const page = 'pages/Index';
     const ability = 'EntryAbility';

@@ -232,6 +232,27 @@ describe('mp compile: 页面模板', () => {
     expect(unit.template).toMatch(/<text>\s*hello\s*<\/text>/);
   });
 
+  it('微信原生文本只保留显式的空格和换行', async () => {
+    const { unit } = await compile(
+      'page',
+      'index',
+      `
+      import { Component, h } from 'transone';
+      export class App extends Component {
+        initState() { return { name: '甲' }; }
+        render() {
+          return h('view', {}, [
+            h('text', {}, ['  你好 ', this.state.name, '\\n家人  ']),
+            h('text', {}, this.state.name),
+          ]);
+        }
+      }`
+    );
+    expect(unit.template).toContain(
+      '<view><text>  你好 {{name}}\n家人  </text><text>{{name}}</text></view>'
+    );
+  });
+
   it('把 this.state 赋值改写为 setData 路径', async () => {
     const { unit } = await compile(
       'page',

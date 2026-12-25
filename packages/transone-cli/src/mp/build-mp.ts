@@ -1,8 +1,22 @@
-import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import {
+  copyFile,
+  cp,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from 'node:fs/promises';
+import { constants, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import type { ResolvedConfig, BuildResult } from '../types';
+import type {
+  ResolvedConfig,
+  BuildResult,
+  ResolvedMiniProgramConfig,
+} from '../types';
+import { createBundleInputTracker } from '../bundle-inputs';
+import { assertSafeSubdirectory } from '../safe-path';
 import type { MpDialect } from './dialect';
 import { loadTypescript } from './ts-loader';
 import { CompileContext, CompiledUnit } from './types';
@@ -66,17 +80,20 @@ export async function buildMiniProgram(
     console.warn(`[transone mp] ${warning}`);
   }
 
+  const entries = [
+    ...Object.values(mp.pages),
+    ...Object.values(mp.bundles ?? {}).map((bundle) => bundle.entry),
+  ];
+  const protectedPaths = buildInputPaths(config, entries, [
+    mp.publicDir,
+    ...Object.values(mp.assets ?? {}),
+    ...context.index!.sources.map((source) => source.fileName),
+    ...context.files.keys(),
+  ]);
   return withBuildOutput(
-    {
-      root: config.root,
-      outDir: mp.outDir,
-      protectedPaths: buildInputPaths(config, Object.values(mp.pages), [
-        mp.publicDir,
-        ...context.index!.sources.map((source) => source.fileName),
-        ...context.files.keys(),
-      ]),
-    },
-    (outDir) => writeMiniProgram(config, dialect, outDir, pages, context)
+    { root: config.root, outDir: mp.outDir, protectedPaths },
+    (outDir) =>
+      writeMiniProgram(config, dialect, outDir, pages, context, protectedPaths)
   );
 }
 
@@ -85,7 +102,8 @@ async function writeMiniProgram(
   dialect: MpDialect,
   outDir: string,
   pages: Array<{ route: string; unit: CompiledUnit }>,
-  context: CompileContext
+  context: CompileContext,
+  protectedPaths: string[]
 ): Promise<BuildResult> {
   const mp = config.mp!;
   const assetsBuilt: string[] = [];
@@ -97,14 +115,16 @@ async function writeMiniProgram(
   };
 
   // —— 应用级文件 ——
-  await write(
-    dialect.projectConfigFile,
-    `${JSON.stringify(
-      dialect.buildProjectConfig(mp, basename(config.root)),
-      null,
-      2
-    )}\n`
-  );
+  // Preserve developer-tool settings in staging, never patch the live output.
+  const projectFiles = await readProjectFiles(mp, dialect);
+  if (!projectFiles.has(dialect.projectConfigFile)) {
+    const settings = dialect.buildProjectConfig(mp, basename(config.root));
+    projectFiles.set(
+      dialect.projectConfigFile,
+      JSON.stringify(settings, null, 2) + '\n'
+    );
+  }
+  for (const [file, content] of projectFiles) await write(file, content);
 
   await write(
     'app.json',
@@ -124,17 +144,13 @@ async function writeMiniProgram(
     )}\n`
   );
 
-  const requestBundle = await Bun.build({
-    entrypoints: [fileURLToPath(import.meta.resolve('transone/request'))],
-    target: 'browser',
-    format: 'cjs',
-    minify: false,
-  });
-  if (!requestBundle.success)
-    throw new Error(
-      `Mini program request runtime build failed: ${requestBundle.logs.join('\n')}`
-    );
-  await write('transone-request.js', await requestBundle.outputs[0].text());
+  await write(
+    'transone-request.js',
+    await bundleCommonJs(
+      fileURLToPath(import.meta.resolve('transone/request')),
+      protectedPaths
+    )
+  );
   await write(
     'app.js',
     `App({__transoneRequest: require('./transone-request.js'), ...${JSON.stringify(
@@ -161,6 +177,25 @@ async function writeMiniProgram(
   }
 
   const globalStyles = new Set<string>();
+  if (mp.globalStyle !== undefined) {
+    const style = mp.globalStyle;
+    if (
+      !/^[\p{L}\p{N}._/-]+$/u.test(style) ||
+      !style.endsWith('.' + dialect.styleExt)
+    ) {
+      throw new Error('Invalid mp.globalStyle: ' + style);
+    }
+    const source = resourcePath(mp.publicDir, style);
+    await assertSafeSubdirectory(
+      mp.publicDir,
+      source,
+      'mp.globalStyle must be inside publicDir'
+    );
+    if (!(await lstat(source)).isFile()) {
+      throw new Error('mp.globalStyle must be a regular file: ' + style);
+    }
+    globalStyles.add('@import "./' + style + '";');
+  }
   for (const { unit } of pages) {
     if (unit.globalStyle) {
       globalStyles.add(unit.globalStyle);
@@ -211,6 +246,36 @@ async function writeMiniProgram(
     );
   }
 
+  // Extra files may not shadow application files, each other or public assets.
+  const destination = (path: string): string => {
+    const target = resourcePath(outDir, path);
+    if (existsSync(target) || existsSync(join(mp.publicDir, path))) {
+      throw new Error('Conflicting mini program output: ' + path);
+    }
+    return target;
+  };
+  for (const [path, bundle] of Object.entries(mp.bundles ?? {})) {
+    if (!path.endsWith('.js'))
+      throw new Error('Expected a .js bundle: ' + path);
+    destination(path);
+    await write(
+      path,
+      await bundleCommonJs(bundle.entry, protectedPaths, bundle.define)
+    );
+  }
+  for (const [path, source] of Object.entries(mp.assets ?? {})) {
+    const target = destination(path);
+    if (!(await lstat(source)).isFile()) {
+      throw new Error('mp.assets source must be a regular file: ' + source);
+    }
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(source, target, constants.COPYFILE_EXCL);
+    assetsBuilt.push(target);
+  }
+  if (mp.globalStyle && existsSync(buildOutputPath(outDir, mp.globalStyle))) {
+    throw new Error('Conflicting mp.globalStyle: ' + mp.globalStyle);
+  }
+
   // —— 静态资源目录（public/ 默认；不存在则跳过）——
   // 上面生成文件已写完，public 仅补产物中不存在的内容：避免覆盖生成文件。
   if (existsSync(mp.publicDir)) {
@@ -231,6 +296,76 @@ async function writeMiniProgram(
     outDir: resolve(outDir),
     assetsBuilt,
   };
+}
+
+function resourcePath(root: string, path: string): string {
+  if (
+    /[\\:\x00-\x1f]/.test(path) ||
+    path.split('/').some((part) => !part || part === '.' || part === '..')
+  ) {
+    throw new Error('Invalid mini program resource path: ' + path);
+  }
+  return buildOutputPath(root, path);
+}
+
+async function bundleCommonJs(
+  entry: string,
+  protectedPaths: string[],
+  define?: Record<string, string>
+): Promise<string> {
+  const inputs = createBundleInputTracker();
+  const result = await Bun.build({
+    entrypoints: [entry],
+    target: 'browser',
+    format: 'cjs',
+    minify: false,
+    define,
+    metafile: true,
+    plugins: [inputs.plugin],
+    throw: false,
+  });
+  if (!result.success) {
+    throw new Error(
+      'Mini program bundle failed: ' +
+        entry +
+        '\n' +
+        result.logs.map((log) => log.message).join('\n')
+    );
+  }
+  if (result.outputs.length !== 1 || !result.outputs[0].path.endsWith('.js')) {
+    throw new Error(
+      'Expected a single JavaScript output for mini program bundle: ' + entry
+    );
+  }
+  protectedPaths.push(...inputs.paths(result));
+  return result.outputs[0].text();
+}
+
+async function readProjectFiles(
+  mp: ResolvedMiniProgramConfig,
+  dialect: MpDialect
+): Promise<Map<string, string>> {
+  const files = new Map<string, string>();
+  for (const file of mp.preserveFiles ?? []) {
+    if (
+      file !== dialect.projectConfigFile &&
+      !(dialect.id === 'mp-weixin' && file === 'project.private.config.json')
+    ) {
+      throw new Error(
+        'mp.preserveFiles only accepts developer tool project settings: ' + file
+      );
+    }
+    const path = buildOutputPath(mp.outDir, file);
+    try {
+      if (!(await lstat(path)).isFile()) {
+        throw new Error('mp.preserveFiles requires regular files: ' + file);
+      }
+      files.set(file, await readFile(path, 'utf8'));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+  return files;
 }
 
 function pageLocation(route: string): { directory: string; name: string } {

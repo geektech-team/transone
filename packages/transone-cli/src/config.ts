@@ -199,6 +199,17 @@ async function resolveApp(
 ): Promise<ResolvedAppConfig> {
   return {
     ...(app.host !== undefined ? { host: app.host } : {}),
+    ...(app.nativeViews
+      ? {
+          nativeViews: {
+            ...app.nativeViews,
+            sourceDir: resolve(root, app.nativeViews.sourceDir),
+            ...(app.nativeViews.icon
+              ? { icon: resolve(root, app.nativeViews.icon) }
+              : {}),
+          },
+        }
+      : {}),
     appName: app.appName ?? 'TransOne',
     bundleId: app.bundleId ?? 'com.transone.app',
     outDir: resolve(
@@ -279,6 +290,24 @@ function resolveMiniProgram(
 ): ResolvedMiniProgramConfig {
   return {
     ...(mp.host !== undefined ? { host: mp.host } : {}),
+    ...(mp.bundles && {
+      bundles: Object.fromEntries(
+        Object.entries(mp.bundles).map(([name, bundle]) => [
+          name,
+          { ...bundle, entry: resolve(root, bundle.entry) },
+        ])
+      ),
+    }),
+    ...(mp.assets && {
+      assets: Object.fromEntries(
+        Object.entries(mp.assets).map(([name, source]) => [
+          name,
+          resolve(root, source),
+        ])
+      ),
+    }),
+    ...(mp.globalStyle !== undefined && { globalStyle: mp.globalStyle }),
+    ...(mp.preserveFiles && { preserveFiles: mp.preserveFiles }),
     appId: mp.appId ?? 'touristappid',
     outDir: resolve(
       root,
@@ -489,6 +518,7 @@ function validateAppConfig(app: unknown): asserts app is UserAppConfig {
   validateApiHost(app.host, 'Config app.host');
   if (isAppConfigMap(app)) {
     const flatKeys = [
+      'nativeViews',
       'appName',
       'bundleId',
       'outDir',
@@ -526,6 +556,46 @@ function validateSingleAppConfig(
       throw new Error(`${label}.${key} must be a string`);
     }
   }
+  if (app.nativeViews !== undefined) {
+    const views = app.nativeViews;
+    assertRecord(views, label + '.nativeViews');
+    if (app.pages !== undefined)
+      throw new Error(label + ' cannot combine nativeViews and pages');
+    if (
+      typeof views.root !== 'string' ||
+      !/^[A-Za-z_][A-Za-z0-9_]*$/.test(views.root) ||
+      typeof views.sourceDir !== 'string' ||
+      !views.sourceDir ||
+      (views.icon !== undefined &&
+        (typeof views.icon !== 'string' || !views.icon))
+    ) {
+      throw new Error(
+        label +
+          '.nativeViews requires a root identifier and sourceDir, with an optional PNG icon'
+      );
+    }
+    if (views.tabs !== undefined) {
+      if (!Array.isArray(views.tabs) || !views.tabs.length)
+        throw new Error(label + '.nativeViews.tabs must be a non-empty array');
+      const ids = new Set<string>();
+      for (const tab of views.tabs) {
+        assertRecord(tab, label + '.nativeViews.tabs[]');
+        if (
+          typeof tab.id !== 'string' ||
+          !tab.id ||
+          ids.has(tab.id) ||
+          typeof tab.title !== 'string' ||
+          !tab.title ||
+          (tab.icon !== undefined && typeof tab.icon !== 'string')
+        ) {
+          throw new Error(
+            label + '.nativeViews.tabs need unique ids and non-empty titles'
+          );
+        }
+        ids.add(tab.id);
+      }
+    }
+  }
   if (app.pages !== undefined) {
     validatePagesConfig(app.pages, `${label}.pages`);
   }
@@ -553,10 +623,25 @@ function validateMiniProgramConfig(
     'appId',
     'outDir',
     'navigationBarTitleText',
+    'globalStyle',
     'publicDir',
   ] as const) {
     if (mp[key] !== undefined && typeof mp[key] !== 'string') {
       throw new Error(`${label}.${key} must be a string`);
+    }
+  }
+  if (mp.preserveFiles !== undefined)
+    assertStringArray(mp.preserveFiles, label + '.preserveFiles');
+  if (mp.assets !== undefined) validateStringMap(mp.assets, label + '.assets');
+  if (mp.bundles !== undefined) {
+    assertRecord(mp.bundles, label + '.bundles');
+    for (const [name, value] of Object.entries(mp.bundles)) {
+      const key = label + '.bundles.' + name;
+      assertRecord(value, key);
+      if (typeof value.entry !== 'string' || !value.entry)
+        throw new Error(key + '.entry must be a non-empty string');
+      if (value.define !== undefined)
+        validateStringMap(value.define, key + '.define');
     }
   }
   if (mp.pages !== undefined) {
@@ -602,6 +687,13 @@ function validateLibraryConfig(
     if (library[key] !== undefined && typeof library[key] !== 'boolean') {
       throw new Error(`Config library.${key} must be a boolean`);
     }
+  }
+}
+
+function validateStringMap(value: unknown, name: string): void {
+  assertRecord(value, name);
+  if (Object.values(value).some((v) => typeof v !== 'string')) {
+    throw new Error(name + ' must map keys to strings');
   }
 }
 

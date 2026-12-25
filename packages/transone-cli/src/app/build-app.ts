@@ -2,9 +2,10 @@ import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { BuildResult, ResolvedConfig } from '../types';
+import { collectNativeViews } from './native-views';
 import { nativeError } from './errors';
 import { analyzeNativeScreen } from './analyze';
-import type { NativeDialect, NativeScreen } from './types';
+import type { NativeDialect, NativeScreen, NativeSourceSet } from './types';
 import {
   buildInputPaths,
   buildOutputPath,
@@ -17,12 +18,19 @@ export async function buildNativeApp(
 ): Promise<BuildResult> {
   if (!config.app) throw new Error('Native app build requires config.app');
   const entries = Object.values(config.app.pages);
-  if (entries.length !== 1)
+  const native = config.app.nativeViews;
+  if (!native && entries.length !== 1)
     throw nativeError(config.entry, '首期原生 App 只支持一个页面');
   const sourcePaths: string[] = [];
-  const screen = await analyzeNativeScreen(entries[0], config, (paths) =>
-    sourcePaths.push(...paths)
-  );
+  if (native) {
+    sourcePaths.push(native.sourceDir);
+    if (native.icon) sourcePaths.push(native.icon);
+  }
+  const screen = native
+    ? await collectNativeViews(config.app, dialect)
+    : await analyzeNativeScreen(entries[0], config, (paths) =>
+        sourcePaths.push(...paths)
+      );
   return withBuildOutput(
     {
       root: config.root,
@@ -40,10 +48,11 @@ async function generateNativeApp(
   config: ResolvedConfig,
   dialect: NativeDialect,
   outDir: string,
-  screen: NativeScreen
+  screen: NativeScreen | NativeSourceSet
 ): Promise<BuildResult> {
   const app = config.app!;
   const files = dialect.generateProject(screen, app);
+  if ('views' in screen) Object.assign(files, screen.files);
   if (app.host !== undefined) {
     files[`${dialect.resourceDirectory}/transone.config.json`] =
       `${JSON.stringify({ host: app.host }, null, 2)}\n`;
@@ -57,11 +66,20 @@ async function generateNativeApp(
     await writeFile(target, content);
     assetsBuilt.push(target);
   }
-  if (existsSync(app.publicDir))
+  if (existsSync(app.publicDir)) {
+    if (
+      app.host &&
+      existsSync(resolve(app.publicDir, 'transone.config.json'))
+    ) {
+      throw new Error(
+        'publicDir cannot override generated transone.config.json'
+      );
+    }
     await cp(
       app.publicDir,
       buildOutputPath(outDir, dialect.resourceDirectory),
       { recursive: true }
     );
+  }
   return { root: config.root, outDir: resolve(outDir), assetsBuilt };
 }

@@ -120,6 +120,28 @@ afterEach(async () => {
 });
 
 describe('development output cleanup', () => {
+  it('serves lazy chunks from the same development generation as the entry', async () => {
+    const root = makeRoot();
+    writeFileSync(
+      join(root, 'src/main.ts'),
+      pageSource('main') + "export const load = () => import('./lazy');"
+    );
+    writeFileSync(
+      join(root, 'src/lazy.ts'),
+      'export const value = "lazy-only";'
+    );
+    const server = await start(root);
+    const base = 'http://' + server.hostname + ':' + server.port;
+    const page = await getPage(base);
+    const entry = await (await fetch(base + page.script)).text();
+    const chunk = entry.match(/import\(\s*["']([^"']+\.js)["']\s*\)/);
+    expect(chunk).not.toBeNull();
+    expect(dirname(chunk![1])).toBe(dirname(page.script));
+    const response = await fetch(base + chunk![1]);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('lazy-only');
+  });
+
   it('reclaims the old generation and resource URLs after a watched rebuild', async () => {
     const root = makeRoot();
     const server = await start(root, true);

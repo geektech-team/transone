@@ -46,6 +46,7 @@ interface TemplateEnv {
   builder: TemplateBuilder;
   scope: BindingScope;
   indent: number;
+  compact: boolean;
   extraAttrs: string[];
   /** 本地名 -> transone 原始导出名（处理 import 别名）。 */
   origins: Map<string, string>;
@@ -59,7 +60,11 @@ export interface CompiledTemplate {
 }
 
 /** TSone 元素快捷方式（含 h/Tag），未从 transone 导入的同名调用也按工厂识别。 */
-const ELEMENT_FACTORIES = new Set(['h', 'Tag', ...ELEMENT_SHORTCUT_TAGS.keys()]);
+const ELEMENT_FACTORIES = new Set([
+  'h',
+  'Tag',
+  ...ELEMENT_SHORTCUT_TAGS.keys(),
+]);
 
 const SPECIAL_CALLS = new Set(['createComponent', 'each', 'slot']);
 
@@ -308,6 +313,8 @@ export function compileTemplate(
       },
     },
     indent: 0,
+    // WeChat renders template indentation and line breaks inside native text.
+    compact: context.dialect.id === 'mp-weixin',
     extraAttrs: [],
     origins: collectFactoryOrigins(ts, classSource.source),
     hoverSelectors,
@@ -321,7 +328,7 @@ export function compileTemplate(
   );
   const header = `<!-- 由 transone build --target ${context.dialect.id} 生成，请勿手动编辑 -->`;
   return {
-    template: [header, ...lines].join('\n') + '\n',
+    template: header + '\n' + lines.join(env.compact ? '' : '\n') + '\n',
     builder,
   };
 }
@@ -368,7 +375,7 @@ function buildNodeLines(
 
   if (ts.isIdentifier(node)) {
     if (env.scope.params.has(node.text)) {
-      return [indent(env.indent) + `{{${node.text}}}`];
+      return [indent(env) + `{{${node.text}}}`];
     }
     const replacement = resolveIdentifierExpression(
       context,
@@ -419,7 +426,7 @@ function buildNodeLines(
   }
 
   if (isTextNode(ts, node)) {
-    return [indent(env.indent) + textContent(context, classSource, node, env)];
+    return [indent(env) + textContent(context, classSource, node, env)];
   }
 
   if (
@@ -427,7 +434,7 @@ function buildNodeLines(
     ts.isElementAccessExpression(node)
   ) {
     return [
-      indent(env.indent) +
+      indent(env) +
         `{{${toBinding(bindingContext(context, classSource, env), node)}}}`,
     ];
   }
@@ -671,7 +678,7 @@ function compileElement(
 
   const openTag =
     attrs.length > 0 ? `<${wxmlTag} ${attrs.join(' ')}>` : `<${wxmlTag}>`;
-  const lines = [indent(env.indent) + openTag];
+  const lines = [indent(env) + openTag];
   const childLines = buildNodeLines(
     context,
     classSource,
@@ -683,7 +690,7 @@ function compileElement(
     depth + 1
   );
   lines.push(...childLines);
-  lines.push(indent(env.indent) + `</${wxmlTag}>`);
+  lines.push(indent(env) + `</${wxmlTag}>`);
   return lines;
 }
 
@@ -713,17 +720,15 @@ function compileConditional(
     depth + 1
   );
   const lines = [
-    indent(env.indent) +
+    indent(env) +
       `<block ${context.dialect.directivePrefix}if="{{${condition}}}">`,
   ];
-  lines.push(...whenTrue.map((line) => indent(env.indent + 1) + line));
-  lines.push(indent(env.indent) + '</block>');
+  lines.push(...whenTrue.map((line) => indent(env, 1) + line));
+  lines.push(indent(env) + '</block>');
   if (whenFalse.length > 0) {
-    lines.push(
-      indent(env.indent) + `<block ${context.dialect.directivePrefix}else>`
-    );
-    lines.push(...whenFalse.map((line) => indent(env.indent + 1) + line));
-    lines.push(indent(env.indent) + '</block>');
+    lines.push(indent(env) + `<block ${context.dialect.directivePrefix}else>`);
+    lines.push(...whenFalse.map((line) => indent(env, 1) + line));
+    lines.push(indent(env) + '</block>');
   }
   return lines;
 }
@@ -747,10 +752,10 @@ function compileLogicalAnd(
     depth + 1
   );
   return [
-    indent(env.indent) +
+    indent(env) +
       `<block ${context.dialect.directivePrefix}if="{{${condition}}}">`,
-    ...inner.map((line) => indent(env.indent + 1) + line),
-    indent(env.indent) + '</block>',
+    ...inner.map((line) => indent(env, 1) + line),
+    indent(env) + '</block>',
   ];
 }
 
@@ -821,10 +826,10 @@ function compileEach(
   );
 
   return [
-    indent(env.indent) +
+    indent(env) +
       `<block ${context.dialect.directivePrefix}for="{{${itemsBinding}}}" ${context.dialect.directivePrefix}for-item="${itemName}" ${context.dialect.directivePrefix}for-index="${indexName}"${keyAttr}>`,
     ...inner,
-    indent(env.indent) + '</block>',
+    indent(env) + '</block>',
   ];
 }
 
@@ -1113,7 +1118,7 @@ function compileComponent(
   }
 
   const openTag = attrs.length > 0 ? `<${tag} ${attrs.join(' ')}>` : `<${tag}>`;
-  const lines = [indent(env.indent) + openTag];
+  const lines = [indent(env) + openTag];
   const childLines = buildNodeLines(
     context,
     classSource,
@@ -1125,7 +1130,7 @@ function compileComponent(
     depth + 1
   );
   lines.push(...childLines);
-  lines.push(indent(env.indent) + `</${tag}>`);
+  lines.push(indent(env) + `</${tag}>`);
   return lines;
 }
 
@@ -1137,7 +1142,7 @@ function compileSlot(
 ): string[] {
   const nameExpr = node.arguments[0];
   if (!nameExpr) {
-    return [indent(env.indent) + '<slot/>'];
+    return [indent(env) + '<slot/>'];
   }
   const name = compileLiteralString(
     context,
@@ -1148,9 +1153,9 @@ function compileSlot(
   // TransOne 统一以 slot('default') 表示默认插槽；小程序模板中默认插槽
   // 必须省略 name，否则调用侧未声明 slot="default" 的普通子节点不会被投影。
   if (name === 'default') {
-    return [indent(env.indent) + '<slot/>'];
+    return [indent(env) + '<slot/>'];
   }
-  return [indent(env.indent) + `<slot name="${name}"/>`];
+  return [indent(env) + `<slot name="${name}"/>`];
 }
 
 function compileListener(
@@ -1779,8 +1784,8 @@ function escapeAttr(value: string): string {
   return escapeXml(value).replace(/"/g, '&quot;');
 }
 
-function indent(level: number): string {
-  return '  '.repeat(level);
+function indent(env: TemplateEnv, extra = 0): string {
+  return env.compact ? '' : '  '.repeat(env.indent + extra);
 }
 
 export function findMethod(

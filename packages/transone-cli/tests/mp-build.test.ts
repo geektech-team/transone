@@ -4,12 +4,14 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { build } from '../src/build';
+import type { MiniProgramConfig } from '../src/types';
 
 const roots: string[] = [];
 const frameworkEntryPath = join(
@@ -368,6 +370,114 @@ describe('mp build', () => {
 
     expect(existsSync(join(out, 'assets', 'logo.png'))).toBe(true);
     expect(result.assetsBuilt).not.toContain(join(out, 'assets', 'logo.png'));
+  });
+
+  it('打包共享模块、合并主题与资源，并在后续构建保留微信开发者工具设置', async () => {
+    const root = makeRoot();
+    mkdirSync(join(root, 'static/themes'), { recursive: true });
+    writeFileSync(join(root, 'static/themes/main.wxss'), '.tag { color: red }');
+    writeFileSync(join(root, 'src/logo.png'), new Uint8Array([0, 127, 255]));
+    writeFileSync(join(root, 'src/shared.ts'), 'export const path = "/api";');
+    writeFileSync(
+      join(root, 'src/runtime.ts'),
+      "import { path } from './shared'; export const address = ORIGIN + path;"
+    );
+    const mp = {
+      publicDir: 'static',
+      globalStyle: 'themes/main.wxss',
+      assets: { 'images/logo.png': 'src/logo.png' },
+      bundles: {
+        'shared/runtime.js': {
+          entry: 'src/runtime.ts',
+          define: { ORIGIN: JSON.stringify('https://example.com') },
+        },
+      },
+      preserveFiles: ['project.config.json', 'project.private.config.json'],
+    };
+    const run = () => build({ root, target: 'mp-weixin', config: { mp } });
+    const { outDir, assetsBuilt } = await run();
+    const read = (name: string) => readFileSync(join(outDir, name), 'utf8');
+    expect(read('app.wxss')).toMatch(
+      /^@import "\.\/themes\/main\.wxss";\npage\s*\{/
+    );
+    expect(read('themes/main.wxss')).toBe('.tag { color: red }');
+    expect(readFileSync(join(outDir, 'images/logo.png'))).toEqual(
+      readFileSync(join(root, 'src/logo.png'))
+    );
+    const bundle = join(outDir, 'shared/runtime.js');
+    expect(assetsBuilt).toContain(bundle);
+    expect(assetsBuilt).toContain(join(outDir, 'images/logo.png'));
+    expect(require(bundle).address).toBe('https://example.com/api');
+    expect(JSON.parse(read('project.config.json')).appid).toBe('touristappid');
+    expect(existsSync(join(outDir, 'project.private.config.json'))).toBe(false);
+    for (const name of mp.preserveFiles) {
+      writeFileSync(join(outDir, name), JSON.stringify({ name }) + '\n');
+    }
+    writeFileSync(join(outDir, 'stale.js'), 'obsolete');
+    await run();
+    for (const name of mp.preserveFiles) {
+      expect(read(name)).toBe(JSON.stringify({ name }) + '\n');
+    }
+    expect(existsSync(join(outDir, 'stale.js'))).toBe(false);
+  });
+
+  it('拒绝越界路径、覆盖生成文件和无效构建输入，原有产物保持完整', async () => {
+    const root = makeRoot();
+    const outDir = join(root, 'output');
+    mkdirSync(outDir);
+    const previous = join(outDir, 'app.js');
+    writeFileSync(previous, 'old app');
+    writeFileSync(join(root, 'bad.ts'), 'import "./missing";');
+    const cases: MiniProgramConfig[] = [
+      { assets: { '../escape.png': 'src/main.ts' } },
+      { assets: { 'app.json': 'src/main.ts' } },
+      { assets: { 'images/no.png': 'missing.png' } },
+      { bundles: { 'app.js': { entry: 'src/main.ts' } } },
+      { bundles: { 'bad.js': { entry: 'bad.ts' } } },
+      { globalStyle: '../outside.wxss' },
+      { globalStyle: 'missing.wxss' },
+      { preserveFiles: ['app.js'] },
+    ];
+    for (const mp of cases) {
+      await expect(
+        build({ root, target: 'mp-weixin', outDir, config: { mp } })
+      ).rejects.toThrow();
+      expect(readFileSync(previous, 'utf8')).toBe('old app');
+    }
+    expect(existsSync(join(root, 'escape.png'))).toBe(false);
+  }, 30000);
+
+  it('拒绝保留符号链接形式的开发者工具设置', async () => {
+    const root = makeRoot();
+    const outDir = join(root, 'output');
+    mkdirSync(outDir);
+    const name = 'project.private.config.json';
+    symlinkSync(join(root, 'src/main.ts'), join(outDir, name));
+    await expect(
+      build({
+        root,
+        target: 'mp-weixin',
+        outDir,
+        config: { mp: { preserveFiles: [name] } },
+      })
+    ).rejects.toThrow(/regular file/);
+  });
+
+  it('保护共享模块间接引用的输入文件，避免构建覆盖来源', async () => {
+    const root = makeRoot();
+    const outDir = join(root, 'output');
+    mkdirSync(outDir);
+    const source = join(outDir, 'constant.ts');
+    writeFileSync(source, 'export const n = 123');
+    writeFileSync(
+      join(root, 'runtime.ts'),
+      'export { n } from "./output/constant";'
+    );
+    const mp = { bundles: { 'shared.js': { entry: 'runtime.ts' } } };
+    await expect(
+      build({ root, target: 'mp-weixin', outDir, config: { mp } })
+    ).rejects.toThrow(/Build output/);
+    expect(readFileSync(source, 'utf8')).toBe('export const n = 123');
   });
 
   it('mp-alipay 产物使用 AXML/ACSS/a: 指令/on 事件/mini.project.json', async () => {
